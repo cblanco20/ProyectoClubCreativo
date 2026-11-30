@@ -3584,7 +3584,7 @@ namespace ProyectoClubCreativo.Controllers
             Producto? producto =
                 await _context.Productos
                     .Include(p => p.ProductoImagene)
-                    .FirstOrDefaultAsync(p =>
+                                        .FirstOrDefaultAsync(p =>
                         p.IdProducto == id &&
                         p.IdEmprendimiento ==
                             emprendimiento.IdEmprendimiento);
@@ -3644,7 +3644,12 @@ namespace ProyectoClubCreativo.Controllers
                     );
                 }
 
-                // Eliminar el producto.
+                await _context.Database.ExecuteSqlInterpolatedAsync(
+                    $"DELETE FROM ProductoEtiquetas WHERE IdProducto = {id}");
+
+                await _context.Database.ExecuteSqlInterpolatedAsync(
+                    $"DELETE FROM PromocionProductos WHERE IdProducto = {id}");
+
                 _context.Productos.Remove(producto);
 
                 await _context.SaveChangesAsync();

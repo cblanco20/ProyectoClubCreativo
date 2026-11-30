@@ -49,19 +49,23 @@
             </div>
         </div>
 
-        @if (categorias.Any())
-        {
-            <div class="grupo-formulario">
-                <label asp-for="IdCategoria"></label>
-                <select asp-for="IdCategoria">
-                    <option value="">Sin categoría</option>
-                    @foreach (Categoria categoria in categorias)
-                    {
-                        <option value="@categoria.IdCategoria" selected="@(Model.IdCategoria == categoria.IdCategoria)">@categoria.Nombre</option>
-                    }
-                </select>
-            </div>
-        }
+        <div class="grupo-formulario">
+            <label asp-for="IdCategoria"></label>
+            <select asp-for="IdCategoria">
+                <option value="">Sin categoría</option>
+                @foreach (Categoria categoria in categorias)
+                {
+                    <option value="@categoria.IdCategoria" selected="@(Model.IdCategoria == categoria.IdCategoria)">@categoria.Nombre</option>
+                }
+            </select>
+            @if (!categorias.Any())
+            {
+                <small>
+                    No hay categorías activas para talleres.
+                    <a asp-action="CrearCategoria" asp-route-tipo="Categoria">Crear categoría</a>
+                </small>
+            }
+        </div>
 
         @* HU-73: Selección de etiquetas para el taller. *@
         <div class="grupo-formulario">

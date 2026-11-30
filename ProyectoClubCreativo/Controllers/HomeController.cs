@@ -580,10 +580,10 @@ namespace ProyectoClubCreativo.Controllers
             if (mostrarFinalizados)
             {
                 consulta = consulta.Where(e =>
-                    (e.Estado == "Programado" ||
-                     e.Estado == "Activo" ||
-                     e.Estado == "Finalizado") &&
-                    (e.FechaFin ?? e.FechaInicio) < ahora);
+                    e.Estado == "Finalizado" ||
+                    ((e.Estado == "Programado" ||
+                      e.Estado == "Activo") &&
+                     (e.FechaFin ?? e.FechaInicio) < ahora));
             }
             else
             {
@@ -975,6 +975,7 @@ namespace ProyectoClubCreativo.Controllers
                     FechaInicio = e.FechaInicio,
                     FechaFin = e.FechaFin,
                     CupoMaximo = e.CupoMaximo,
+                    Estado = e.Estado,
                     Inscritos = e.InscripcionesEventos
                         .Count(i => i.Estado != "Cancelada"),
                     UsuarioRegistrado = idUsuarioActual != 0 &&
@@ -1071,6 +1072,7 @@ namespace ProyectoClubCreativo.Controllers
                     .FirstOrDefault(r => r.IdUsuario == idUsuarioActual);
 
             ViewBag.EventoFinalizado =
+                evento.Estado == "Finalizado" ||
                 (evento.FechaFin ?? evento.FechaInicio) < DateTime.Now;
 
             return View(evento);

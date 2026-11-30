@@ -16,6 +16,8 @@ namespace ProyectoClubCreativo.Models.ViewModels
 
         public string? Categoria { get; set; }
 
+        public string Estado { get; set; } = string.Empty;
+
         public string? ImagenUrl { get; set; }
 
         public DateTime FechaInicio { get; set; }

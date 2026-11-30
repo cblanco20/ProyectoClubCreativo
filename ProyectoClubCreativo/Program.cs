@@ -15,6 +15,7 @@ builder.Services.AddScoped<AuditoriaService>();
 builder.Services.AddScoped<ActualizacionSuscripcionesService>();
 builder.Services.AddScoped<PromocionesService>();
 builder.Services.AddHostedService<PromocionesEstadoService>();
+builder.Services.AddHostedService<EstadosAutomaticosService>();
 
 // Conexión a ClubCreativoDB
 builder.Services.AddDbContext<ClubCreativoDbContext>(options =>
