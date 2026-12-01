@@ -41,6 +41,41 @@
     </div>
 }
 
+@if (estadoEmprendimientoPanel == "Inactivo")
+{
+    <div class="alert alert-danger rounded-4 shadow-sm mb-4"
+         role="alert">
+
+        <div class="d-flex align-items-start gap-3">
+
+            <i class="bi bi-exclamation-circle-fill"
+               style="font-size:28px;"></i>
+
+            <div>
+                <h5 class="fw-bold mb-2">
+                    Tu emprendimiento está desactivado
+                </h5>
+
+                <p class="mb-3">
+                    La administración ha desactivado temporalmente
+                    tu emprendimiento. Puedes consultar el motivo
+                    y revisar la información correspondiente.
+                </p>
+
+                <a asp-controller="Emprendedor"
+                   asp-action="EstadoSolicitud"
+                   class="btn btn-outline-danger btn-sm rounded-pill">
+
+                    <i class="bi bi-file-earmark-text me-1"></i>
+                    Consultar motivo de desactivación
+
+                </a>
+            </div>
+
+        </div>
+
+    </div>
+}
 <section class="banner-emprendedor">
 
     <div class="contenido-banner-emprendedor">
@@ -77,8 +112,13 @@
 <section class="resumen-emprendedor">
 
     <article class="tarjeta-resumen-emprendedor">
-        <span class="icono-resumen-emprendedor icono-estado-emprendedor">
-            <i class="bi bi-patch-check-fill"></i>
+        <span class="icono-resumen-emprendedor icono-estado-emprendedor"
+              style="@(estadoEmprendimientoPanel == "Inactivo" ? "background:#fde8e8;color:#dc3545;" : "")">
+
+            <i class="bi @(estadoEmprendimientoPanel == "Inactivo"
+                ? "bi-slash-circle-fill"
+                : "bi-patch-check-fill")"></i>
+
         </span>
 
         <div>

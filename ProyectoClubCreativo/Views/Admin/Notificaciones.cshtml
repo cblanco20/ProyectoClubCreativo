@@ -6,15 +6,177 @@
 }
 
 <div class="pestanas-admin">
-    <a asp-action="Notificaciones" asp-route-pestana="Enviar" class="pestana-admin @(Model.Pestana == "Enviar" ? "activa" : "")">
-        <i class="bi bi-send-fill"></i> Nueva notificación
+
+    <a asp-action="Notificaciones"
+       asp-route-pestana="Enviar"
+       class="pestana-admin @(Model.Pestana == "Enviar" ? "activa" : "")">
+
+        <i class="bi bi-send-fill"></i>
+        Nueva notificación
+
     </a>
-    <a asp-action="Notificaciones" asp-route-pestana="Historial" class="pestana-admin @(Model.Pestana == "Historial" ? "activa" : "")">
-        <i class="bi bi-clock-history"></i> Historial (@Model.Historial.Count)
+
+    <a asp-action="Notificaciones"
+       asp-route-pestana="Historial"
+       class="pestana-admin @(Model.Pestana == "Historial" ? "activa" : "")">
+
+        <i class="bi bi-clock-history"></i>
+        Historial (@Model.Historial.Count)
+
     </a>
+
+    <a asp-action="Notificaciones"
+       asp-route-pestana="Recibidas"
+       class="pestana-admin @(Model.Pestana == "Recibidas" ? "activa" : "")">
+
+        <i class="bi bi-inbox-fill"></i>
+        Recibidas
+
+        @if (Model.CantidadNoLeidas > 0)
+        {
+            <span class="contador-recibidas-admin">
+                @Model.CantidadNoLeidas
+            </span>
+        }
+
+    </a>
+
 </div>
 
-@if (Model.Pestana == "Historial")
+@if (Model.Pestana == "Recibidas")
+{
+    <article class="bloque-admin">
+
+        <div class="encabezado-bloque-admin">
+            <h2>
+                <i class="bi bi-inbox-fill"></i>
+                Notificaciones recibidas
+            </h2>
+        </div>
+
+        <p class="descripcion-recibidas-admin">
+            Consulta las solicitudes y novedades que requieren
+            tu atención.
+        </p>
+
+        @if (Model.Recibidas.Any())
+        {
+            <div class="lista-recibidas-admin">
+
+                @foreach (var notificacion in Model.Recibidas)
+                {
+                    <article class="tarjeta-recibida-admin
+                        @(!notificacion.Leida ? "recibida-nueva" : "")">
+
+                        <div class="icono-recibida-admin">
+
+                            <i class="bi @(notificacion.Tipo == "Emprendimiento"
+                                ? "bi-shop-window"
+                                : "bi-bell-fill")"></i>
+
+                        </div>
+
+                        <div class="contenido-recibida-admin">
+
+                            <div class="cabecera-recibida-admin">
+
+                                <span class="tipo-recibida-admin">
+                                    @notificacion.Tipo
+                                </span>
+
+                                @if (!notificacion.Leida)
+                                {
+                                    <span class="etiqueta-nueva-admin">
+                                        Nueva
+                                    </span>
+                                }
+
+                            </div>
+
+                            <h3>@notificacion.Titulo</h3>
+
+                            <p>@notificacion.Mensaje</p>
+
+                            <small class="fecha-recibida-admin">
+                                <i class="bi bi-clock"></i>
+                                @notificacion.Fecha
+                            </small>
+
+                            <div class="acciones-recibida-admin">
+
+                                @if (notificacion.TipoReferencia == "CambiosEmprendimiento"
+                                     && notificacion.IdReferencia.HasValue)
+                                {
+                                    <form asp-controller="Admin"
+                                          asp-action="AbrirNotificacion"
+                                          method="post">
+
+                                        @Html.AntiForgeryToken()
+
+                                        <input type="hidden"
+                                               name="id"
+                                               value="@notificacion.Id" />
+
+                                        <button type="submit"
+                                                class="boton-admin boton-admin-primario">
+
+                                            Ver solicitud
+                                            <i class="bi bi-arrow-right"></i>
+
+                                        </button>
+
+                                    </form>
+                                }
+                                else if (!notificacion.Leida)
+                                {
+                                    <form asp-controller="Admin"
+                                          asp-action="AbrirNotificacion"
+                                          method="post">
+
+                                        @Html.AntiForgeryToken()
+
+                                        <input type="hidden"
+                                               name="id"
+                                               value="@notificacion.Id" />
+
+                                        <button type="submit"
+                                                class="boton-admin boton-admin-secundario">
+
+                                            <i class="bi bi-check2"></i>
+                                            Marcar como leída
+
+                                        </button>
+
+                                    </form>
+                                }
+
+                            </div>
+
+                        </div>
+
+                    </article>
+                }
+
+            </div>
+        }
+        else
+        {
+            <div class="recibidas-vacias-admin">
+
+                <i class="bi bi-bell-slash"></i>
+
+                <h3>No tienes notificaciones recibidas</h3>
+
+                <p>
+                    Las nuevas solicitudes y novedades aparecerán aquí.
+                </p>
+
+            </div>
+        }
+
+    </article>
+}
+else if (Model.Pestana == "Historial")
 {
     <article class="bloque-admin">
         <div class="encabezado-bloque-admin">

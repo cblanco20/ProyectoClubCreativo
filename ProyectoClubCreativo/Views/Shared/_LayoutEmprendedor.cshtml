@@ -21,6 +21,7 @@
 
     (string icono, string texto) = estadoEmprendimiento switch
     {
+        "Inactivo" => ("bi-slash-circle-fill", "Emprendimiento desactivado"),
         "Aprobado" => ("bi-check-circle-fill", "Emprendimiento aprobado"),
         "Rechazado" => ("bi-x-circle-fill", "Solicitud rechazada"),
         _ => ("bi-hourglass-split", "Solicitud pendiente")
@@ -109,7 +110,7 @@
 
                 <strong>Mi emprendimiento</strong>
 
-                <span>
+                <span style="@(estadoEmprendimiento == "Inactivo" ? "color:#dc3545;" : "")">
                     <i class="bi @icono"></i>
                     @texto
                 </span>

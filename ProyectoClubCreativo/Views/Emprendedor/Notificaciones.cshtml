@@ -114,6 +114,32 @@
             margin-top: 15px;
             color: #777080;
         }
+    .acciones-notificacion-emprendedor {
+    margin-top: 14px;
+    }
+
+    .enlace-solicitud-notificacion {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 16px;
+        border-radius: 10px;
+        background: #f0e7ff;
+        color: #7c3aed;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background .2s ease;
+    }
+
+    .enlace-solicitud-notificacion:hover {
+        background: #e9d5ff;
+        color: #6d28d9;
+    }
+
+    .notificacion-contenido {
+        min-width: 0;
+    }
 </style>
 
 <div class="notificaciones-contenedor">
@@ -151,12 +177,32 @@
 
                         <h2>@notificacion.Titulo</h2>
 
-                        <p>@notificacion.Mensaje</p>
+                        <p style="white-space:pre-wrap; overflow-wrap:anywhere;">@notificacion.Mensaje</p>
 
                         <small class="notificacion-fecha">
                             <i class="bi bi-clock"></i>
                             @notificacion.Fecha
                         </small>
+                        @if (notificacion.Tipo == "Emprendimiento" &&
+                            (notificacion.TipoReferencia == "Emprendimiento" ||
+                             notificacion.TipoReferencia == "CambiosEnviados"))
+                        {
+                            <div class="acciones-notificacion-emprendedor">
+
+                                <a asp-controller="Emprendedor"
+                                   asp-action="EstadoSolicitud"
+                                   class="enlace-solicitud-notificacion">
+
+                                    <i class="bi bi-file-earmark-text"></i>
+
+                                    Consultar estado de solicitud
+
+                                    <i class="bi bi-arrow-right"></i>
+
+                                </a>
+
+                            </div>
+                        }
 
                     </div>
 

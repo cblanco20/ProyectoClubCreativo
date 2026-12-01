@@ -15,6 +15,8 @@ namespace ProyectoClubCreativo.Models.ViewModels
         public string Descripcion { get; set; } = string.Empty;
 
         public string Estado { get; set; } = "Pendiente";
+        public bool Activo { get; set; }
+        public string? InformacionCambios { get; set; }
 
         public DateTime? FechaSolicitud { get; set; }
 

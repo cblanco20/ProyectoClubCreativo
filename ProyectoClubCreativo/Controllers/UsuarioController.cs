@@ -60,6 +60,30 @@ namespace ProyectoClubCreativo.Controllers
 
             DateTime ahora = DateTime.Now;
             int id = idUsuario.Value;
+            // Consultar el estado de la solicitud de emprendimiento.
+            var solicitudEmprendimiento = await _context.Emprendimientos
+                .AsNoTracking()
+                .Where(e => e.IdUsuarioPropietario == id)
+                .Select(e => new
+                {
+                    e.EstadoAprobacion,
+                    e.NombreComercial,
+
+                    MotivoRechazo = e.MotivosRechazos
+                        .OrderByDescending(m => m.FechaRechazo)
+                        .Select(m => m.Motivo)
+                        .FirstOrDefault()
+                })
+                .FirstOrDefaultAsync();
+
+            ViewBag.EstadoSolicitudEmprendimiento =
+                solicitudEmprendimiento?.EstadoAprobacion;
+
+            ViewBag.NombreSolicitudEmprendimiento =
+                solicitudEmprendimiento?.NombreComercial;
+
+            ViewBag.MotivoSolicitudEmprendimiento =
+                solicitudEmprendimiento?.MotivoRechazo;
 
             var eventos = await _context.InscripcionesEventos
                 .AsNoTracking()
@@ -2702,9 +2726,15 @@ namespace ProyectoClubCreativo.Controllers
                 return redireccion;
             }
 
-            if (errorSesion is not null)
+            // Solo los usuarios pueden inscribirse directamente a eventos.
+            string? rolUsuario = HttpContext.Session.GetString("RolUsuario");
+
+            if (rolUsuario != "Usuario")
             {
-                TempData["ErrorEvento"] = errorSesion;
+                TempData["ErrorEvento"] =
+                    "La inscripción directa a eventos está disponible únicamente " +
+                    "para usuarios. La participación de emprendimientos debe " +
+                    "ser coordinada por la administración.";
 
                 return RedirectToAction("DetalleEvento", "Home", new { id });
             }
@@ -4856,11 +4886,14 @@ namespace ProyectoClubCreativo.Controllers
                 return RedirectToAction("IniciarSesion", "Cuenta");
             }
 
-            bool yaTieneEmprendimiento =
-                await _context.Emprendimientos.AnyAsync(e =>
+            Emprendimiento? emprendimiento = await _context.Emprendimientos
+                .AsNoTracking()
+                .Include(e => e.MotivosRechazos)
+                .FirstOrDefaultAsync(e =>
                     e.IdUsuarioPropietario == usuario.IdUsuario);
 
-            if (yaTieneEmprendimiento)
+            if (emprendimiento is not null &&
+                emprendimiento.EstadoAprobacion != "Rechazado")
             {
                 TempData["MensajePanel"] =
                     "Ya existe una solicitud de emprendimiento asociada a tu cuenta.";
@@ -4868,14 +4901,38 @@ namespace ProyectoClubCreativo.Controllers
                 return RedirectToAction(nameof(Panel));
             }
 
+            // Permitir corregir una solicitud previamente rechazada.
+            ViewBag.EsReintento = emprendimiento is not null;
+
+            ViewBag.MotivoRechazo = emprendimiento?.MotivosRechazos
+                .OrderByDescending(m => m.FechaRechazo)
+                .FirstOrDefault()?.Motivo;
+
             SolicitudEmprendimientoViewModel modelo = new()
             {
-                NombreComercial = string.Empty,
-                Descripcion = string.Empty,
-                IdCategoria = idCategoria,
-                Cedula = string.Empty,
-                Telefono = usuario.Telefono ?? string.Empty,
-                Correo = usuario.Correo,
+                NombreComercial = emprendimiento?.NombreComercial
+                    ?? string.Empty,
+
+                Descripcion = emprendimiento?.Descripcion
+                    ?? string.Empty,
+
+                IdCategoria = emprendimiento?.IdCategoria
+                    ?? idCategoria,
+
+                Cedula = emprendimiento?.CedulaJuridica
+                    ?? string.Empty,
+
+                Telefono = emprendimiento?.Telefono
+                    ?? usuario.Telefono
+                    ?? string.Empty,
+
+                Correo = emprendimiento?.Correo
+                    ?? usuario.Correo,
+
+                SitioWeb = emprendimiento?.SitioWeb,
+                Instagram = emprendimiento?.Instagram,
+                Facebook = emprendimiento?.Facebook,
+
                 ParticipaClubCreativo = true,
                 ParticipaHechoEnCr = false,
                 InformacionParticipacion = string.Empty,
@@ -4890,7 +4947,7 @@ namespace ProyectoClubCreativo.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SolicitarEmprendimiento(
-            SolicitudEmprendimientoViewModel modelo)
+    SolicitudEmprendimientoViewModel modelo)
         {
             int? idUsuario = HttpContext.Session.GetInt32("IdUsuario");
 
@@ -4898,6 +4955,44 @@ namespace ProyectoClubCreativo.Controllers
             {
                 return RedirectToAction("IniciarSesion", "Cuenta");
             }
+
+            Usuario? usuario = await _context.Usuarios
+                .FirstOrDefaultAsync(u =>
+                    u.IdUsuario == idUsuario.Value &&
+                    u.Estado == "Activo");
+
+            if (usuario is null)
+            {
+                HttpContext.Session.Clear();
+                return RedirectToAction("IniciarSesion", "Cuenta");
+            }
+
+            await using var transaccion =
+                await _context.Database.BeginTransactionAsync(
+                    System.Data.IsolationLevel.Serializable);
+
+            Emprendimiento? emprendimiento = await _context.Emprendimientos
+                .Include(e => e.EmprendimientoRevisione)
+                .Include(e => e.MotivosRechazos)
+                .FirstOrDefaultAsync(e =>
+                    e.IdUsuarioPropietario == usuario.IdUsuario);
+
+            if (emprendimiento is not null &&
+                emprendimiento.EstadoAprobacion != "Rechazado")
+            {
+                TempData["MensajePanel"] =
+                    "Ya existe una solicitud de emprendimiento asociada a tu cuenta.";
+
+                return RedirectToAction(nameof(Panel));
+            }
+
+            bool esReintento = emprendimiento is not null;
+
+            ViewBag.EsReintento = esReintento;
+
+            ViewBag.MotivoRechazo = emprendimiento?.MotivosRechazos
+                .OrderByDescending(m => m.FechaRechazo)
+                .FirstOrDefault()?.Motivo;
 
             if (!modelo.ConfirmaInformacion)
             {
@@ -4913,8 +5008,7 @@ namespace ProyectoClubCreativo.Controllers
                     await _context.Categorias.AnyAsync(c =>
                         c.IdCategoria == modelo.IdCategoria.Value &&
                         c.Modulo == "Emprendimientos" &&
-                        c.Activa
-                    );
+                        c.Activa);
 
                 if (!categoriaExiste)
                 {
@@ -4931,77 +5025,78 @@ namespace ProyectoClubCreativo.Controllers
                 return View(modelo);
             }
 
-            Usuario? usuario = await _context.Usuarios
-                .FirstOrDefaultAsync(u =>
-                    u.IdUsuario == idUsuario.Value &&
-                    u.Estado == "Activo");
-
-            if (usuario is null)
-            {
-                HttpContext.Session.Clear();
-                return RedirectToAction("IniciarSesion", "Cuenta");
-            }
-
-            bool yaTieneEmprendimiento =
-                await _context.Emprendimientos.AnyAsync(e =>
-                    e.IdUsuarioPropietario == usuario.IdUsuario);
-
-            if (yaTieneEmprendimiento)
-            {
-                TempData["MensajePanel"] =
-                    "Ya existe una solicitud de emprendimiento asociada a tu cuenta.";
-
-                return RedirectToAction(nameof(Panel));
-            }
-
-            await using var transaccion =
-                await _context.Database.BeginTransactionAsync();
-
             try
             {
-                Emprendimiento emprendimiento = new()
+                if (emprendimiento is null)
                 {
-                    IdUsuarioPropietario = usuario.IdUsuario,
-                    IdCategoria = modelo.IdCategoria,
-                    NombreComercial = modelo.NombreComercial.Trim(),
-                    Descripcion = modelo.Descripcion.Trim(),
-                    CedulaJuridica = modelo.Cedula.Trim(),
-                    Telefono = modelo.Telefono.Trim(),
-                    Correo = modelo.Correo.Trim().ToLowerInvariant(),
-                    SitioWeb = string.IsNullOrWhiteSpace(modelo.SitioWeb)
-                        ? null
-                        : modelo.SitioWeb.Trim(),
-                    Instagram = string.IsNullOrWhiteSpace(modelo.Instagram)
-                        ? null
-                        : modelo.Instagram.Trim(),
-                    Facebook = string.IsNullOrWhiteSpace(modelo.Facebook)
-                        ? null
-                        : modelo.Facebook.Trim(),
-                    LogoUrl = null,
-                    ParticipaClubCreativo = true,
-                    ParticipaHechoEnCr = false,
+                    emprendimiento = new Emprendimiento
+                    {
+                        IdUsuarioPropietario = usuario.IdUsuario,
+                        LogoUrl = null,
+                        Activo = true
+                    };
 
-                    EstadoAprobacion = "Pendiente",
-                    Activo = true
-                };
+                    await _context.Emprendimientos.AddAsync(emprendimiento);
+                }
 
-                await _context.Emprendimientos.AddAsync(emprendimiento);
+                // Actualizar los datos de la solicitud.
+                emprendimiento.IdCategoria = modelo.IdCategoria;
+                emprendimiento.NombreComercial = modelo.NombreComercial.Trim();
+                emprendimiento.Descripcion = modelo.Descripcion.Trim();
+                emprendimiento.CedulaJuridica = modelo.Cedula.Trim();
+                emprendimiento.Telefono = modelo.Telefono.Trim();
+                emprendimiento.Correo = modelo.Correo.Trim().ToLowerInvariant();
+
+                emprendimiento.SitioWeb =
+                    string.IsNullOrWhiteSpace(modelo.SitioWeb)
+                        ? null
+                        : modelo.SitioWeb.Trim();
+
+                emprendimiento.Instagram =
+                    string.IsNullOrWhiteSpace(modelo.Instagram)
+                        ? null
+                        : modelo.Instagram.Trim();
+
+                emprendimiento.Facebook =
+                    string.IsNullOrWhiteSpace(modelo.Facebook)
+                        ? null
+                        : modelo.Facebook.Trim();
+
+                emprendimiento.ParticipaClubCreativo = true;
+                emprendimiento.ParticipaHechoEnCr = false;
+
+                emprendimiento.EstadoAprobacion = "Pendiente";
+
                 await _context.SaveChangesAsync();
 
-                EmprendimientoRevisione revision = new()
+                // Reutilizar la revisión existente cuando sea un reintento.
+                if (emprendimiento.EmprendimientoRevisione is not null)
                 {
-                    IdEmprendimiento = emprendimiento.IdEmprendimiento,
-                    FechaSolicitud = DateTime.Now,
-                    FechaResolucion = null
-                };
+                    emprendimiento.EmprendimientoRevisione.FechaSolicitud =
+                        DateTime.Now;
 
-                await _context.EmprendimientoRevisiones.AddAsync(revision);
+                    emprendimiento.EmprendimientoRevisione.FechaResolucion =
+                        null;
+                }
+                else
+                {
+                    EmprendimientoRevisione revision = new()
+                    {
+                        IdEmprendimiento = emprendimiento.IdEmprendimiento,
+                        FechaSolicitud = DateTime.Now,
+                        FechaResolucion = null
+                    };
+
+                    await _context.EmprendimientoRevisiones.AddAsync(revision);
+                }
+
                 await _context.SaveChangesAsync();
 
                 await transaccion.CommitAsync();
 
-                TempData["MensajePanel"] =
-                    "Tu solicitud para formar parte de Club Creativo fue enviada correctamente y se encuentra pendiente de revisión.";
+                TempData["MensajePanel"] = esReintento
+                    ? "Tu solicitud corregida fue enviada nuevamente y se encuentra pendiente de revisión."
+                    : "Tu solicitud para formar parte de Club Creativo fue enviada correctamente y se encuentra pendiente de revisión.";
 
                 return RedirectToAction(nameof(Panel));
             }

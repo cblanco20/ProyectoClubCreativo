@@ -891,7 +891,10 @@ namespace ProyectoClubCreativo.Controllers
             await using var transaccion =
                 await _context.Database.BeginTransactionAsync();
 
+            bool esReactivacion = !emprendimiento.Activo;
+
             emprendimiento.EstadoAprobacion = "Aprobado";
+            emprendimiento.Activo = true;
 
             if (emprendimiento.EmprendimientoRevisione is not null)
             {
@@ -899,6 +902,29 @@ namespace ProyectoClubCreativo.Controllers
             }
 
             await AsignarRolEmprendedorAsync(emprendimiento.IdUsuarioPropietario);
+
+            // Notificar al propietario sobre la aprobación de su solicitud.
+            _context.Notificaciones.Add(new Notificacione
+            {
+                IdUsuario = emprendimiento.IdUsuarioPropietario,
+
+                Titulo = esReactivacion
+                    ? "Emprendimiento reactivado"
+                    : "Solicitud de emprendimiento aprobada",
+
+                Mensaje = esReactivacion
+                    ? "Tu solicitud de reactivación fue aprobada correctamente. " +
+                      "Tu emprendimiento vuelve a estar activo en Club Creativo MiVo."
+                    : "Tu solicitud de emprendimiento fue aprobada correctamente. " +
+                      "Ya puedes administrar tu emprendimiento en Club Creativo MiVo.",
+
+                Tipo = "Emprendimiento",
+                TipoReferencia = "Emprendimiento",
+                IdReferencia = emprendimiento.IdEmprendimiento,
+                FechaEnvio = DateTime.Now,
+                Leida = false,
+                FechaLectura = null
+            });
 
             await _context.SaveChangesAsync();
             await transaccion.CommitAsync();
@@ -996,6 +1022,39 @@ namespace ProyectoClubCreativo.Controllers
                 IdEmprendimiento = emprendimiento.IdEmprendimiento,
                 Motivo = motivoRechazo,
                 FechaRechazo = DateTime.Now
+            });
+
+            bool esReactivacion = !emprendimiento.Activo;
+
+            string mensajeRechazo =
+                (esReactivacion
+                    ? "Tu solicitud de reactivación fue rechazada. "
+                    : "Tu solicitud de emprendimiento fue rechazada. ") +
+                $"Motivo: {motivoRechazo}";
+
+            // Respetar la longitud máxima del campo Mensaje.
+            if (mensajeRechazo.Length > 1000)
+            {
+                mensajeRechazo = mensajeRechazo.Substring(0, 997) + "...";
+            }
+
+            // Notificar al propietario sobre el rechazo de su solicitud.
+            _context.Notificaciones.Add(new Notificacione
+            {
+                IdUsuario = emprendimiento.IdUsuarioPropietario,
+
+                Titulo = esReactivacion
+                    ? "Solicitud de reactivación rechazada"
+                    : "Solicitud de emprendimiento rechazada",
+
+                Mensaje = mensajeRechazo,
+
+                Tipo = "Emprendimiento",
+                TipoReferencia = "Emprendimiento",
+                IdReferencia = emprendimiento.IdEmprendimiento,
+                FechaEnvio = DateTime.Now,
+                Leida = false,
+                FechaLectura = null
             });
 
             await _context.SaveChangesAsync();
@@ -1228,11 +1287,28 @@ namespace ProyectoClubCreativo.Controllers
 
             emprendimiento.Activo = false;
 
+            string motivo = modelo.Motivo.Trim();
+
             _context.MotivosRechazos.Add(new MotivosRechazo
             {
                 IdEmprendimiento = emprendimiento.IdEmprendimiento,
-                Motivo = modelo.Motivo.Trim(),
+                Motivo = motivo,
                 FechaRechazo = DateTime.Now
+            });
+
+            // Notificación al propietario del emprendimiento.
+            _context.Notificaciones.Add(new Notificacione
+            {
+                IdUsuario = emprendimiento.IdUsuarioPropietario,
+                Titulo = "Emprendimiento desactivado",
+                Mensaje = $"Tu emprendimiento ha sido desactivado. " +
+                          $"Motivo: {motivo}",
+                Tipo = "Emprendimiento",
+                TipoReferencia = "Emprendimiento",
+                IdReferencia = emprendimiento.IdEmprendimiento,
+                FechaEnvio = DateTime.Now,
+                Leida = false,
+                FechaLectura = null
             });
 
             await _context.SaveChangesAsync();
@@ -1297,7 +1373,8 @@ namespace ProyectoClubCreativo.Controllers
                 .ToList();
         }
 
-        private async Task<SolicitudEmprendimientoAdminViewModel?> ObtenerSolicitudAsync(int id)
+        private async Task<SolicitudEmprendimientoAdminViewModel?>
+            ObtenerSolicitudAsync(int id)
         {
             Emprendimiento? emprendimiento = await _context.Emprendimientos
                 .AsNoTracking()
@@ -1307,9 +1384,33 @@ namespace ProyectoClubCreativo.Controllers
                 .Include(e => e.MotivosRechazos)
                 .FirstOrDefaultAsync(e => e.IdEmprendimiento == id);
 
-            return emprendimiento is null ? null : MapearSolicitud(emprendimiento);
-        }
+            if (emprendimiento is null)
+            {
+                return null;
+            }
 
+            SolicitudEmprendimientoAdminViewModel modelo =
+                MapearSolicitud(emprendimiento);
+
+            if (emprendimiento.EmprendimientoRevisione is not null)
+            {
+                DateTime fechaSolicitud =
+                    emprendimiento.EmprendimientoRevisione.FechaSolicitud;
+
+                modelo.InformacionCambios = await _context.Notificaciones
+                    .AsNoTracking()
+                    .Where(n =>
+                        n.IdUsuario == emprendimiento.IdUsuarioPropietario &&
+                        n.TipoReferencia == "CambiosEnviados" &&
+                        n.IdReferencia == emprendimiento.IdEmprendimiento &&
+                        n.FechaEnvio == fechaSolicitud)
+                    .OrderByDescending(n => n.IdNotificacion)
+                    .Select(n => n.Mensaje)
+                    .FirstOrDefaultAsync();
+            }
+
+            return modelo;
+        }
         private static SolicitudEmprendimientoAdminViewModel MapearSolicitud(Emprendimiento e)
         {
             Usuario? propietario = e.IdUsuarioPropietarioNavigation;
@@ -2167,7 +2268,9 @@ namespace ProyectoClubCreativo.Controllers
 
             ViewBag.EmprendimientosEvento = await _context.Emprendimientos
                 .AsNoTracking()
-                .Where(e => e.EstadoAprobacion == "Aprobado")
+                .Where(e =>
+                    e.EstadoAprobacion == "Aprobado" &&
+                    e.Activo)
                 .OrderBy(e => e.NombreComercial)
                 .ToListAsync();
         }
@@ -2219,7 +2322,8 @@ namespace ProyectoClubCreativo.Controllers
                 int validos = await _context.Emprendimientos
                     .CountAsync(e =>
                         idsEmprendimientos.Contains(e.IdEmprendimiento) &&
-                        e.EstadoAprobacion == "Aprobado");
+                        e.EstadoAprobacion == "Aprobado" &&
+                        e.Activo);
 
                 if (validos != idsEmprendimientos.Count)
                 {
@@ -2503,9 +2607,21 @@ namespace ProyectoClubCreativo.Controllers
                 }
             }
 
+            // Obtener los emprendimientos disponibles para participar.
+            List<int> idsEmprendimientosDisponibles = await _context.Emprendimientos
+                .AsNoTracking()
+                .Where(e =>
+                    e.EstadoAprobacion == "Aprobado" &&
+                    e.Activo)
+                .Select(e => e.IdEmprendimiento)
+                .ToListAsync();
+
+            // Cancelar únicamente las participaciones de emprendimientos
+            // disponibles que el administrador decidió desmarcar.
             foreach (ParticipacionesEvento participacion in
                 evento.ParticipacionesEventos.Where(p =>
                     p.Estado == "Aprobada" &&
+                    idsEmprendimientosDisponibles.Contains(p.IdEmprendimiento) &&
                     !idsEmprendimientos.Contains(p.IdEmprendimiento)))
             {
                 participacion.Estado = "Cancelada";
@@ -4764,11 +4880,102 @@ namespace ProyectoClubCreativo.Controllers
         [HttpGet]
         public async Task<IActionResult> Notificaciones(string pestana = "Enviar")
         {
+            int? idUsuario = HttpContext.Session.GetInt32("IdUsuario");
+
+            if (!idUsuario.HasValue)
+            {
+                return RedirectToAction("IniciarSesion", "Cuenta");
+            }
+
+            if (pestana != "Enviar" &&
+                pestana != "Historial" &&
+                pestana != "Recibidas")
+            {
+                pestana = "Enviar";
+            }
+
             return View(new NotificacionesAdminViewModel
             {
                 Pestana = pestana,
-                Historial = await ObtenerHistorialNotificacionesAsync()
+
+                Historial = await ObtenerHistorialNotificacionesAsync(),
+
+                Recibidas = await ObtenerNotificacionesRecibidasAsync(
+                    idUsuario.Value),
+
+                CantidadNoLeidas = await _context.Notificaciones
+                    .CountAsync(n =>
+                        n.IdUsuario == idUsuario.Value &&
+                        !n.Leida)
             });
+        }
+        private async Task<List<NotificacionRecibidaAdminViewModel>>
+    ObtenerNotificacionesRecibidasAsync(int idUsuario)
+        {
+            var notificaciones = await _context.Notificaciones
+                .AsNoTracking()
+                .Where(n => n.IdUsuario == idUsuario)
+                .OrderByDescending(n => n.FechaEnvio)
+                .ThenByDescending(n => n.IdNotificacion)
+                .ToListAsync();
+
+            return notificaciones
+                .Select(n => new NotificacionRecibidaAdminViewModel
+                {
+                    Id = n.IdNotificacion,
+                    Titulo = n.Titulo,
+                    Mensaje = n.Mensaje,
+                    Tipo = n.Tipo,
+                    Fecha = n.FechaEnvio.ToString("dd/MM/yyyy HH:mm"),
+                    Leida = n.Leida,
+                    TipoReferencia = n.TipoReferencia,
+                    IdReferencia = n.IdReferencia
+                })
+                .ToList();
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AbrirNotificacion(long id)
+        {
+            int? idUsuario = HttpContext.Session.GetInt32("IdUsuario");
+
+            if (!idUsuario.HasValue)
+            {
+                return RedirectToAction("IniciarSesion", "Cuenta");
+            }
+
+            Notificacione? notificacion = await _context.Notificaciones
+                .FirstOrDefaultAsync(n =>
+                    n.IdNotificacion == id &&
+                    n.IdUsuario == idUsuario.Value);
+
+            if (notificacion is null)
+            {
+                return RedirectToAction(
+                    nameof(Notificaciones),
+                    new { pestana = "Recibidas" });
+            }
+
+            if (!notificacion.Leida)
+            {
+                notificacion.Leida = true;
+                notificacion.FechaLectura = DateTime.Now;
+
+                await _context.SaveChangesAsync();
+            }
+
+            if (notificacion.TipoReferencia == "CambiosEmprendimiento" &&
+                notificacion.IdReferencia.HasValue)
+            {
+                return RedirectToAction(
+                    nameof(DetalleSolicitud),
+                    new { id = notificacion.IdReferencia.Value });
+            }
+
+            return RedirectToAction(
+                nameof(Notificaciones),
+                new { pestana = "Recibidas" });
         }
 
         [HttpPost]
@@ -4876,11 +5083,24 @@ namespace ProyectoClubCreativo.Controllers
 
             if (!ModelState.IsValid)
             {
+                int idAdministrador =
+                    HttpContext.Session.GetInt32("IdUsuario") ?? 0;
+
                 return View(nameof(Notificaciones), new NotificacionesAdminViewModel
                 {
                     Pestana = "Enviar",
+
                     Nueva = modelo,
-                    Historial = await ObtenerHistorialNotificacionesAsync()
+
+                    Historial = await ObtenerHistorialNotificacionesAsync(),
+
+                    Recibidas = await ObtenerNotificacionesRecibidasAsync(
+                        idAdministrador),
+
+                    CantidadNoLeidas = await _context.Notificaciones
+                        .CountAsync(n =>
+                            n.IdUsuario == idAdministrador &&
+                            !n.Leida)
                 });
             }
 

@@ -51,6 +51,19 @@
         </p>
     </div>
 
+    @if (!Model.Activo)
+{
+    <a asp-controller="Emprendedor"
+       asp-action="EstadoSolicitud"
+       class="boton-editar-perfil-emprendedor">
+
+        <i class="bi bi-arrow-repeat"></i>
+        Ver estado de solicitud
+
+    </a>
+}
+else
+{
     <a asp-controller="Emprendedor"
        asp-action="EditarEmprendimiento"
        class="boton-editar-perfil-emprendedor">
@@ -59,6 +72,7 @@
         Editar emprendimiento
 
     </a>
+}
 
 </section>
 

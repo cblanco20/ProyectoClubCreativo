@@ -3,6 +3,15 @@
 @{
     ViewData["Title"] = "Mi espacio";
     Layout = "~/Views/Shared/_LayoutUsuario.cshtml";
+
+    string? estadoSolicitud =
+        ViewBag.EstadoSolicitudEmprendimiento as string;
+
+    string? nombreSolicitud =
+        ViewBag.NombreSolicitudEmprendimiento as string;
+
+    string? motivoSolicitud =
+        ViewBag.MotivoSolicitudEmprendimiento as string;
 }
 
 @if (TempData["MensajePanel"] is not null)
@@ -11,6 +20,60 @@
 
         <i class="bi bi-check-circle-fill"></i>
         @TempData["MensajePanel"]
+
+    </div>
+}
+
+@if (estadoSolicitud == "Rechazado")
+{
+    <div class="alert alert-danger mb-3" role="alert">
+
+        <h5>
+            <i class="bi bi-exclamation-circle-fill"></i>
+            Tu solicitud de emprendimiento fue rechazada
+        </h5>
+
+        <p>
+            La solicitud de <strong>@nombreSolicitud</strong>
+            no fue aprobada por el equipo administrador.
+        </p>
+
+        @if (!string.IsNullOrWhiteSpace(motivoSolicitud))
+        {
+            <p>
+                <strong>Motivo:</strong> @motivoSolicitud
+            </p>
+        }
+
+        <p>
+            Puedes corregir la información y enviar nuevamente
+            tu solicitud para revisión.
+        </p>
+
+        <a asp-controller="Usuario"
+           asp-action="SolicitarEmprendimiento"
+           class="btn btn-outline-danger btn-sm">
+
+            <i class="bi bi-pencil-square"></i>
+            Corregir y reenviar solicitud
+        </a>
+
+    </div>
+}
+else if (estadoSolicitud == "Pendiente")
+{
+    <div class="alert alert-warning mb-3" role="alert">
+
+        <h5>
+            <i class="bi bi-hourglass-split"></i>
+            Tu solicitud está pendiente de revisión
+        </h5>
+
+        <p class="mb-0">
+            La solicitud de <strong>@nombreSolicitud</strong>
+            está siendo revisada por el equipo administrador.
+            Recibirás una notificación cuando exista una resolución.
+        </p>
 
     </div>
 }
@@ -40,13 +103,16 @@
             Administrar mi perfil
         </a>
 
-        <a asp-controller="Usuario"
-           asp-action="SolicitarEmprendimiento"
-           class="boton-bienvenida-usuario">
+        @if (string.IsNullOrWhiteSpace(estadoSolicitud))
+        {
+            <a asp-controller="Usuario"
+               asp-action="SolicitarEmprendimiento"
+               class="boton-bienvenida-usuario">
 
-            <i class="bi bi-shop-window"></i>
-            Quiero ser emprendedor
-        </a>
+                <i class="bi bi-shop-window"></i>
+                Quiero ser emprendedor
+            </a>
+        }
 
     </div>
 
@@ -302,7 +368,8 @@
                     Notificaciones recientes
                 </h2>
 
-                <a href="#"
+                <a asp-controller="Usuario"
+                   asp-action="Notificaciones"
                    class="enlace-bloque-usuario">
                     Ver todas →
                 </a>

@@ -34,12 +34,35 @@ namespace ProyectoClubCreativo.Models.ViewModels.Admin
         public string Fecha { get; set; } = "";
         public int TotalDestinatarios { get; set; }
     }
+    public class NotificacionRecibidaAdminViewModel
+    {
+        public long Id { get; set; }
 
+        public string Titulo { get; set; } = string.Empty;
+
+        public string Mensaje { get; set; } = string.Empty;
+
+        public string Tipo { get; set; } = string.Empty;
+
+        public string Fecha { get; set; } = string.Empty;
+
+        public bool Leida { get; set; }
+
+        public string? TipoReferencia { get; set; }
+
+        public int? IdReferencia { get; set; }
+    }
     public class NotificacionesAdminViewModel
     {
         public string Pestana { get; set; } = "Enviar";
+
         public NotificacionFormViewModel Nueva { get; set; } = new();
+
         public List<NotificacionEnviadaViewModel> Historial { get; set; } = [];
+
+        public List<NotificacionRecibidaAdminViewModel> Recibidas { get; set; } = [];
+
+        public int CantidadNoLeidas { get; set; }
     }
 
     // ---------- GALERÍAS ----------

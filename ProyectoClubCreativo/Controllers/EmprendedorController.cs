@@ -85,7 +85,15 @@ namespace ProyectoClubCreativo.Controllers
                     e.IdUsuarioPropietario == idUsuario.Value);
 
             ViewBag.EstadoEmprendimiento =
-                emprendimiento?.EstadoAprobacion ?? "Pendiente";
+                emprendimiento is null
+                    ? "Pendiente"
+                    : emprendimiento.EstadoAprobacion == "Aprobado" &&
+                      !emprendimiento.Activo
+                        ? "Inactivo"
+                        : emprendimiento.EstadoAprobacion;
+
+            ViewBag.EsReactivacion =
+                emprendimiento is not null && !emprendimiento.Activo;
             ViewBag.TieneEmprendimiento = emprendimiento is not null;
 
             // Cantidad de productos que necesitan atención
@@ -169,6 +177,11 @@ namespace ProyectoClubCreativo.Controllers
                 ViewBag.PlanSuscripcion = "Sin suscripción";
                 return View();
             }
+            ViewBag.EstadoEmprendimiento =
+                emprendimiento.EstadoAprobacion == "Aprobado" &&
+                !emprendimiento.Activo
+                    ? "Inactivo"
+                    : emprendimiento.EstadoAprobacion;
 
             Suscripcione? suscripcion =
                 await _context.Suscripciones
@@ -272,6 +285,8 @@ namespace ProyectoClubCreativo.Controllers
                 Icono = n.Tipo == "Compra"
                     ? "bi-bag-check-fill"
                     : "bi-bell-fill",
+                TipoReferencia = n.TipoReferencia,
+                IdReferencia = n.IdReferencia,
                 Leida = n.Leida
             }).ToList();
 
@@ -664,12 +679,34 @@ namespace ProyectoClubCreativo.Controllers
                 SitioWeb = emprendimiento.SitioWeb,
                 Descripcion = emprendimiento.Descripcion,
                 Estado = emprendimiento.EstadoAprobacion,
+                Activo = emprendimiento.Activo,
                 FechaSolicitud = emprendimiento.EmprendimientoRevisione?.FechaSolicitud,
                 FechaResolucion = emprendimiento.EmprendimientoRevisione?.FechaResolucion,
                 MotivoRechazo = emprendimiento.MotivosRechazos
                     .OrderByDescending(m => m.FechaRechazo)
                     .FirstOrDefault()?.Motivo
             };
+            ViewBag.EstadoEmprendimiento =
+                emprendimiento.EstadoAprobacion == "Aprobado" &&
+                !emprendimiento.Activo
+                    ? "Inactivo"
+                    : emprendimiento.EstadoAprobacion;
+            if (modelo.FechaSolicitud.HasValue)
+            {
+                DateTime fechaSolicitud =
+                    modelo.FechaSolicitud.Value;
+
+                modelo.InformacionCambios = await _context.Notificaciones
+                    .AsNoTracking()
+                    .Where(n =>
+                        n.IdUsuario == idUsuario.Value &&
+                        n.TipoReferencia == "CambiosEnviados" &&
+                        n.IdReferencia == emprendimiento.IdEmprendimiento &&
+                        n.FechaEnvio == fechaSolicitud)
+                    .OrderByDescending(n => n.IdNotificacion)
+                    .Select(n => n.Mensaje)
+                    .FirstOrDefaultAsync();
+            }
 
             return View(modelo);
         }
@@ -702,6 +739,15 @@ namespace ProyectoClubCreativo.Controllers
                 return RedirectToAction(nameof(EstadoSolicitud));
             }
 
+            if (emprendimiento.EstadoAprobacion == "Aprobado" &&
+                !emprendimiento.Activo)
+            {
+                TempData["MensajeError"] =
+                    "El emprendimiento se encuentra desactivado. " +
+                    "Consulta el motivo de desactivación.";
+
+                return RedirectToAction(nameof(EstadoSolicitud));
+            }
             string? correoDestino =
                 emprendimiento.IdUsuarioPropietarioNavigation?.Correo;
 
@@ -911,7 +957,11 @@ namespace ProyectoClubCreativo.Controllers
                     "Emprendedor"
                 );
             }
-
+            if (emprendimiento.EstadoAprobacion == "Pendiente")
+            {
+                return RedirectToAction(nameof(EstadoSolicitud));
+            }
+            ViewBag.EsReactivacion = !emprendimiento.Activo;
             SolicitudEmprendimientoViewModel modelo = new()
             {
                 NombreComercial = emprendimiento.NombreComercial,
@@ -1004,6 +1054,13 @@ namespace ProyectoClubCreativo.Controllers
                     "Emprendedor"
                 );
             }
+            if (emprendimiento.EstadoAprobacion == "Pendiente")
+            {
+                return RedirectToAction(nameof(EstadoSolicitud));
+            }
+
+            bool esReactivacion = !emprendimiento.Activo;
+            ViewBag.EsReactivacion = esReactivacion;
 
             ValidarArchivosSolicitud(modelo);
 
@@ -1146,10 +1203,15 @@ namespace ProyectoClubCreativo.Controllers
 
                 emprendimiento.EstadoAprobacion = "Pendiente";
 
+                DateTime fechaSolicitud = DateTime.Now;
+
                 if (emprendimiento.EmprendimientoRevisione is not null)
                 {
-                    emprendimiento.EmprendimientoRevisione.FechaSolicitud = DateTime.Now;
-                    emprendimiento.EmprendimientoRevisione.FechaResolucion = null;
+                    emprendimiento.EmprendimientoRevisione.FechaSolicitud =
+                        fechaSolicitud;
+
+                    emprendimiento.EmprendimientoRevisione.FechaResolucion =
+                        null;
                 }
                 else
                 {
@@ -1157,10 +1219,11 @@ namespace ProyectoClubCreativo.Controllers
                         new EmprendimientoRevisione
                         {
                             IdEmprendimiento = emprendimiento.IdEmprendimiento,
-                            FechaSolicitud = DateTime.Now,
+                            FechaSolicitud = fechaSolicitud,
                             FechaResolucion = null
                         });
                 }
+               
 
                 if (modelo.Logo is not null)
                 {
@@ -1230,16 +1293,84 @@ namespace ProyectoClubCreativo.Controllers
                         });
                     }
                 }
+                // Guardar la información de los cambios realizados.
+                string informacionCambios =
+                    modelo.InformacionParticipacion.Trim();
+
+                // Obtener los administradores activos.
+                List<int> idsAdministradores = await _context.Usuarios
+                    .AsNoTracking()
+                    .Where(u =>
+                        u.Estado == "Activo" &&
+                        u.UsuarioRoles.Any(ur =>
+                            ur.IdRolNavigation.Activo &&
+                            ur.IdRolNavigation.Nombre == "Administrador"))
+                    .Select(u => u.IdUsuario)
+                    .Distinct()
+                    .ToListAsync();
+
+                // Notificar a los administradores.
+                foreach (int idAdministrador in idsAdministradores)
+                {
+                    _context.Notificaciones.Add(new Notificacione
+                    {
+                        IdUsuario = idAdministrador,
+
+                        Titulo = esReactivacion
+                            ? "Nueva solicitud de reactivación"
+                            : "Solicitud de cambios de emprendimiento",
+
+                        Mensaje =
+                            $"El emprendimiento «{emprendimiento.NombreComercial}» " +
+                            $"envió una solicitud de revisión.\n\n" +
+                            $"Información de cambios:\n{informacionCambios}",
+
+                        Tipo = "Emprendimiento",
+                        TipoReferencia = "CambiosEmprendimiento",
+                        IdReferencia = emprendimiento.IdEmprendimiento,
+                        FechaEnvio = fechaSolicitud,
+                        Leida = false,
+                        FechaLectura = null
+                    });
+                }
+
+                // Guardar una copia de la información enviada
+                // para que el emprendedor pueda consultarla.
+                _context.Notificaciones.Add(new Notificacione
+                {
+                    IdUsuario = emprendimiento.IdUsuarioPropietario,
+
+                    Titulo = esReactivacion
+                        ? "Solicitud de reactivación enviada"
+                        : "Solicitud de cambios enviada",
+
+                    Mensaje = informacionCambios,
+
+                    Tipo = "Emprendimiento",
+                    TipoReferencia = "CambiosEnviados",
+                    IdReferencia = emprendimiento.IdEmprendimiento,
+                    FechaEnvio = fechaSolicitud,
+                    Leida = false,
+                    FechaLectura = null
+                });
 
                 await _context.SaveChangesAsync();
                 await transaccion.CommitAsync();
+
+                if (esReactivacion)
+                {
+                    TempData["MensajeSolicitud"] =
+                        "La solicitud de reactivación fue enviada correctamente. " +
+                        "Debes esperar la aprobación de la administración.";
+
+                    return RedirectToAction(nameof(EstadoSolicitud));
+                }
 
                 TempData["MensajePerfil"] =
                     "La información del emprendimiento fue actualizada correctamente y se envió a revisión.";
 
                 return RedirectToAction(
-                    "PerfilEmprendimiento",
-                    "Emprendedor"
+                    nameof(PerfilEmprendimiento)
                 );
             }
             catch

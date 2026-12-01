@@ -1,9 +1,15 @@
 ﻿@model ProyectoClubCreativo.Models.ViewModels.SolicitudEmprendimientoViewModel
 
 @{
-    ViewData["Title"] = "Editar emprendimiento";
+    bool esReactivacion = ViewBag.EsReactivacion == true;
+
+    ViewData["Title"] = esReactivacion
+        ? "Solicitar reactivación"
+        : "Editar emprendimiento";
+
     Layout = "~/Views/Shared/_LayoutEmprendedor.cshtml";
 }
+
 
 <section class="cabecera-vista-emprendedor">
 
@@ -12,7 +18,11 @@
             Mi emprendimiento
         </span>
 
-        <h1>Editar emprendimiento</h1>
+        <h1>
+            @(esReactivacion
+                ? "Solicitar reactivación"
+                : "Editar emprendimiento")
+        </h1>
 
         <p>
             Actualiza la información comercial, los medios de contacto,
@@ -46,6 +56,24 @@
          style="display: none;">
     </div>
 
+    @if (esReactivacion)
+    {
+        <div class="alert alert-warning rounded-4 mb-4">
+
+            <h5>
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                Solicitud de reactivación
+            </h5>
+
+            <p class="mb-0">
+                Corrige la información correspondiente al motivo
+                de desactivación. Una vez enviada la solicitud,
+                la administración revisará los cambios antes de
+                reactivar tu emprendimiento.
+            </p>
+
+        </div>
+    }
     <div class="aviso-edicion-emprendimiento">
 
         <span class="icono-aviso-edicion">
@@ -502,18 +530,47 @@
 
                 <div class="grupo-campo-emprendedor">
 
-                    <label asp-for="InformacionParticipacion"></label>
+                    <label asp-for="InformacionParticipacion">
+                        Información de cambios
+                    </label>
 
                     <textarea asp-for="InformacionParticipacion"
                               class="control-emprendedor textarea-emprendedor"
                               rows="5"
                               maxlength="600"
-                              placeholder="Explica cómo deseas participar...">
+                              placeholder="Describe los cambios realizados en tu emprendimiento..."
+                              id="informacionCambios">
                     </textarea>
+
+                    <div class="ayuda-campo-emprendedor"
+                         style="display:flex; justify-content:space-between; gap:10px;">
+
+                        <span>Entre 20 y 600 caracteres.</span>
+
+                        <span id="contadorCambios">0 / 600</span>
+
+                    </div>
 
                     <span asp-validation-for="InformacionParticipacion"
                           class="mensaje-validacion-emprendedor">
                     </span>
+
+                    <div class="aviso-edicion-emprendimiento"
+                         style="margin-top:12px; padding:12px;">
+
+                        <span class="icono-aviso-edicion">
+                            <i class="bi bi-info-circle-fill"></i>
+                        </span>
+
+                        <div>
+                            <p style="margin:0; font-size:12px;">
+                                Esta información será enviada al equipo administrador
+                                para facilitar la revisión de los cambios realizados
+                                en tu emprendimiento.
+                            </p>
+                        </div>
+
+                    </div>
 
                 </div>
 
@@ -570,7 +627,10 @@
                 class="boton-guardar-formulario-emprendedor">
 
             <i class="bi bi-check-circle-fill"></i>
-            Guardar cambios
+
+            @(esReactivacion
+                ? "Enviar solicitud de reactivación"
+                : "Guardar cambios")
 
         </button>
 
@@ -585,6 +645,30 @@
 
     <script>
         document.addEventListener("DOMContentLoaded", () => {
+
+            const informacionCambios =
+                document.getElementById("informacionCambios");
+
+            const contadorCambios =
+                document.getElementById("contadorCambios");
+
+            function actualizarContadorCambios() {
+
+                if (informacionCambios && contadorCambios) {
+
+                    contadorCambios.textContent =
+                        `${informacionCambios.value.length} / 600`;
+
+                }
+
+            }
+
+            informacionCambios?.addEventListener(
+                "input",
+                actualizarContadorCambios
+            );
+
+            actualizarContadorCambios();
 
             const logo =
                 document.getElementById("logoEditarEmprendimiento");

@@ -957,6 +957,8 @@ namespace ProyectoClubCreativo.Controllers
         public async Task<IActionResult> DetalleEvento(int id)
         {
             int idUsuarioActual = HttpContext.Session.GetInt32("IdUsuario") ?? 0;
+            ViewBag.RolUsuarioActual =
+                HttpContext.Session.GetString("RolUsuario");
 
             EventoPublicoViewModel? evento = await _context.Eventos
                 .AsNoTracking()
@@ -995,8 +997,11 @@ namespace ProyectoClubCreativo.Controllers
 
             ViewBag.Emprendimientos = await _context.Emprendimientos
                 .AsNoTracking()
-                .Where(e => e.ParticipacionesEventos.Any(p =>
-                    p.IdEvento == id && p.Estado == "Aprobada"))
+                .Where(e =>
+                    e.Activo &&
+                    e.EstadoAprobacion == "Aprobado" &&
+                    e.ParticipacionesEventos.Any(p =>
+                        p.IdEvento == id && p.Estado == "Aprobada"))
                 .OrderBy(e => e.NombreComercial)
                 .ToListAsync();
 

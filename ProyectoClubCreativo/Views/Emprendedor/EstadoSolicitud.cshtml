@@ -27,6 +27,24 @@
     };
 
     bool solicitudResuelta = Model.Estado is "Aprobado" or "Rechazado";
+    bool emprendimientoInactivo =
+    Model.Estado == "Aprobado" && !Model.Activo;
+    bool puedeSolicitarReactivacion =
+    !Model.Activo &&
+    (Model.Estado == "Aprobado" ||
+     Model.Estado == "Rechazado");
+    bool reactivacionPendiente =
+    !Model.Activo && Model.Estado == "Pendiente";
+
+if (emprendimientoInactivo)
+{
+    claseEstado = "rechazado";
+    iconoEstado = "bi-slash-circle-fill";
+    tituloEstado = "Emprendimiento desactivado";
+    descripcionEstado =
+        "Tu emprendimiento se encuentra desactivado temporalmente. " +
+        "Revisa el motivo indicado por la administración.";
+}
 }
 
 @if (TempData["MensajeSolicitud"] is not null)
@@ -111,7 +129,7 @@
         </div>
 
         <span class="insignia-estado-solicitud @claseEstado">
-            @Model.Estado
+            @(emprendimientoInactivo ? "Inactivo" : Model.Estado)
         </span>
 
     </article>
@@ -119,7 +137,8 @@
 </section>
 
 
-@if (Model.Estado == "Rechazado" && !string.IsNullOrWhiteSpace(Model.MotivoRechazo))
+@if ((Model.Estado == "Rechazado" || emprendimientoInactivo)
+    && !string.IsNullOrWhiteSpace(Model.MotivoRechazo))
 {
     <section class="aviso-edicion-emprendimiento">
 
@@ -128,7 +147,11 @@
         </span>
 
         <div>
-            <strong>Motivo del rechazo</strong>
+            <strong>
+            @(emprendimientoInactivo
+                ? "Motivo de la desactivación"
+                : "Motivo del rechazo")
+        </strong>
             <p>@Model.MotivoRechazo</p>
         </div>
 
@@ -216,22 +239,30 @@
 
                 </div>
 
-                <div class="paso-solicitud @(Model.Estado == "Aprobado" ? "completado" : "")">
+                <div class="paso-solicitud @(Model.Estado == "Aprobado" && Model.Activo ? "completado" : "")">
 
                     <span class="circulo-paso-solicitud">
-                        <i class="bi bi-shop-window"></i>
+                        <i class="bi @(emprendimientoInactivo ? "bi-slash-circle" : "bi-shop-window")"></i>
                     </span>
 
                     <div>
                         <strong>Publicación del emprendimiento</strong>
 
                         <p>
-                            @(Model.Estado == "Aprobado"
-                                ? "Tu perfil ya está publicado en la plataforma."
-                                : "El perfil será publicado después de su aprobación.")
+                            @(emprendimientoInactivo
+                                ? "Tu emprendimiento fue desactivado por la administración."
+                                : Model.Estado == "Aprobado"
+                                    ? "Tu perfil ya está publicado en la plataforma."
+                                    : "El perfil será publicado después de su aprobación.")
                         </p>
 
-                        <span>@(Model.Estado == "Aprobado" ? "Publicado" : "Pendiente")</span>
+                        <span>
+                            @(emprendimientoInactivo
+                                ? "Inactivo"
+                                : Model.Estado == "Aprobado"
+                                    ? "Publicado"
+                                    : "Pendiente")
+                        </span>
                     </div>
 
                 </div>
@@ -253,14 +284,18 @@
                     <h2>Resumen de la solicitud</h2>
                 </div>
 
-                <a asp-controller="Emprendedor"
-                   asp-action="EditarEmprendimiento"
-                   class="enlace-editar-solicitud">
+                @if (Model.Estado != "Pendiente" &&
+                    !puedeSolicitarReactivacion)
+                {
+                    <a asp-controller="Emprendedor"
+                       asp-action="EditarEmprendimiento"
+                       class="enlace-editar-solicitud">
 
-                    <i class="bi bi-pencil-square"></i>
-                    Corregir información
+                        <i class="bi bi-pencil-square"></i>
+                        Corregir información
 
-                </a>
+                    </a>
+                }
 
             </div>
 
@@ -301,6 +336,37 @@
                         @Model.Descripcion
                     </strong>
                 </div>
+                @if (!string.IsNullOrWhiteSpace(Model.InformacionCambios))
+                {
+                    <div class="dato-solicitud dato-solicitud-amplio"
+                         style="background:#f5effb;
+                                border:1px solid #e9d5ff;
+                                border-left:4px solid #9333ea;
+                                padding:16px;
+                                border-radius:12px;">
+
+                        <span style="color:#7e22ce;
+                                     font-weight:600;">
+
+                            <i class="bi bi-file-earmark-text-fill"></i>
+                            Información de cambios enviada
+
+                        </span>
+
+                        <p style="margin:10px 0;
+                                  font-size:14px;
+                                  line-height:1.6;
+                                  color:#44403c;
+                                  white-space:pre-wrap;
+                                  overflow-wrap:anywhere;">@Model.InformacionCambios</p>
+
+                        <small style="color:#7c6c8c;">
+                            Esta es la información que enviaste al equipo
+                            administrador para su revisión.
+                        </small>
+
+                    </div>
+                }
 
             </div>
 
@@ -457,15 +523,19 @@
 
     <div class="botones-estado-solicitud">
 
-        <a asp-controller="Emprendedor"
-           asp-action="EditarEmprendimiento"
-           class="boton-secundario-estado">
+        @if (Model.Estado != "Pendiente" &&
+            !puedeSolicitarReactivacion)
+        {
+            <a asp-controller="Emprendedor"
+               asp-action="EditarEmprendimiento"
+               class="boton-secundario-estado">
 
-            <i class="bi bi-pencil-square"></i>
-            Corregir solicitud
+                <i class="bi bi-pencil-square"></i>
+                Corregir solicitud
 
-        </a>
-        @if (solicitudResuelta)
+            </a>
+        }
+        @if (solicitudResuelta && !emprendimientoInactivo)
         {
             <form asp-controller="Emprendedor"
                   asp-action="ReenviarNotificacionSolicitud"
@@ -494,3 +564,52 @@
     </div>
 
 </section>
+@if (puedeSolicitarReactivacion)
+{
+    <div class="alert alert-warning rounded-4 shadow-sm mt-4 p-4">
+
+        <h5 class="fw-bold">
+            <i class="bi bi-arrow-repeat me-2"></i>
+            Solicitar reactivación
+        </h5>
+
+        <p>
+            Puedes corregir la información de tu emprendimiento
+            tomando en cuenta el motivo indicado por la
+            administración y enviar una nueva solicitud de revisión.
+        </p>
+
+        <p>
+            Tu emprendimiento permanecerá desactivado hasta
+            que la administración apruebe la solicitud.
+        </p>
+
+        <a asp-controller="Emprendedor"
+           asp-action="EditarEmprendimiento"
+           class="btn btn-warning rounded-pill px-4">
+
+            <i class="bi bi-pencil-square me-1"></i>
+            Solicitar reactivación
+
+        </a>
+
+    </div>
+}
+
+@if (reactivacionPendiente)
+{
+    <div class="alert alert-info rounded-4 shadow-sm mt-4 p-4">
+
+        <h5 class="fw-bold">
+            <i class="bi bi-hourglass-split"></i>
+            Reactivación pendiente de revisión
+        </h5>
+
+        <p class="mb-0">
+            Tu solicitud de reactivación fue enviada correctamente.
+            El emprendimiento permanecerá desactivado hasta que
+            la administración revise y apruebe la información.
+        </p>
+
+    </div>
+}

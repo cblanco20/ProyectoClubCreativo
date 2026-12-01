@@ -124,10 +124,15 @@
         <input type="hidden" asp-for="ImagenUrl" />
         <div class="grupo-formulario">
             <label>Emprendimientos participantes</label>
+            <small>
+                Solo se pueden seleccionar emprendimientos aprobados y activos.
+            </small>
 
             @if (!emprendimientos.Any())
             {
-                <p style="font-size:13px;">No hay emprendimientos aprobados disponibles.</p>
+                <p style="font-size:13px;">
+                    No hay emprendimientos aprobados y activos disponibles.
+                </p>
             }
             else
             {

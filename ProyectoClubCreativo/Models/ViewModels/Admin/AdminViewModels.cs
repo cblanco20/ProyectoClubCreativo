@@ -144,6 +144,7 @@ namespace ProyectoClubCreativo.Models.ViewModels.Admin
         public string Logo { get; set; } = "/images/logo.jpg";
         public string? MotivoRechazo { get; set; }
         public bool Activo { get; set; } = true;
+        public string? InformacionCambios { get; set; }
     }
 
     public class ListadoEmprendimientosAdminViewModel

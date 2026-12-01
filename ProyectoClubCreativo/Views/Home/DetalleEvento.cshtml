@@ -5,6 +5,10 @@
 @{
     ViewData["Title"] = Model.Nombre;
     Layout = "_LayoutExterno";
+    string? rolUsuarioActual = ViewBag.RolUsuarioActual as string;
+
+    bool esEmprendedor = rolUsuarioActual == "Emprendedor";
+    bool esAdministrador = rolUsuarioActual == "Administrador";
 
     bool eventoFinalizado =
     (Model.FechaFin ?? Model.FechaInicio) < DateTime.Now;
@@ -172,6 +176,27 @@
                         </button>
                     </form>
                 }
+            }
+            else if (esEmprendedor)
+            {
+                <div class="alert alert-info" style="margin-top:15px;">
+                    <i class="bi bi-info-circle-fill"></i>
+
+                    <strong>Participación de emprendimientos</strong>
+
+                    <p style="margin-top:8px; margin-bottom:0;">
+                        La participación de emprendimientos en este evento
+                        debe ser coordinada directamente con la administración
+                        de Club Creativo.
+                    </p>
+                </div>
+            }
+            else if (esAdministrador)
+            {
+                <p style="color:#64748b; font-weight:600;">
+                    Las cuentas administrativas no pueden inscribirse
+                    directamente en eventos.
+                </p>
             }
             else if (Model.CupoLleno)
             {
