@@ -806,7 +806,70 @@ else
                 document.getElementById("nuevoEstadoVenta");
 
 
+            const limpiarModal = () => {
+
+                const formulario = modal.querySelector("form");
+
+                // Limpiar el check de confirmación.
+                const confirmacion = formulario.querySelector(
+                    'input[type="checkbox"][name="ConfirmaCambio"]'
+                );
+
+                if (confirmacion) {
+                    confirmacion.checked = false;
+                }
+
+                // Limpiar la observación anterior.
+                const observacion = formulario.querySelector(
+                    '[name="Observacion"]'
+                );
+
+                if (observacion) {
+                    observacion.value = "";
+                }
+
+                // Reiniciar las validaciones de jQuery.
+                if (window.jQuery && $(formulario).data("validator")) {
+                    $(formulario).validate().resetForm();
+                }
+
+                // Eliminar los bordes rojos.
+                formulario.querySelectorAll(".input-validation-error")
+                    .forEach(campo => {
+                        campo.classList.remove("input-validation-error");
+                        campo.removeAttribute("aria-invalid");
+                    });
+
+                // Limpiar los mensajes de error de los campos.
+                formulario.querySelectorAll("[data-valmsg-for]")
+                    .forEach(mensaje => {
+                        mensaje.textContent = "";
+                        mensaje.classList.remove("field-validation-error");
+                        mensaje.classList.add("field-validation-valid");
+                    });
+
+                // Limpiar el resumen de errores.
+                const resumen = formulario.querySelector(
+                    "[data-valmsg-summary]"
+                );
+
+                if (resumen) {
+                    resumen.classList.remove("validation-summary-errors");
+                    resumen.classList.add("validation-summary-valid");
+
+                    const lista = resumen.querySelector("ul");
+
+                    if (lista) {
+                        lista.innerHTML = "";
+                    }
+                }
+            };
+
+
+
             const abrirModal = (boton) => {
+
+                    limpiarModal();
 
                 campoId.value =
                     boton.dataset.id;
@@ -854,6 +917,8 @@ else
 
 
             const cerrarModal = () => {
+
+                    limpiarModal();
 
                 modal.classList.remove("visible");
 

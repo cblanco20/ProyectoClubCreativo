@@ -55,6 +55,48 @@ namespace ProyectoClubCreativo.Controllers
                 .Trim()
                 .ToLowerInvariant();
 
+            const int limiteIntentos = 5;
+            const int minutosBloqueo = 15;
+
+            DateTime ahora = DateTime.Now;
+            DateTime desde = ahora.AddMinutes(-minutosBloqueo);
+
+            var intentosRecientes = await _context.IntentosAccesos
+     .AsNoTracking()
+     .Where(i => i.Correo == correoNormalizado)
+     .OrderByDescending(i => i.FechaHora)
+     .ThenByDescending(i => i.IdIntentoAcceso)
+     .Take(limiteIntentos)
+     .ToListAsync();
+
+            int fallidosConsecutivos = intentosRecientes
+                .TakeWhile(i => !i.Exitoso)
+                .Count();
+
+            if (fallidosConsecutivos >= limiteIntentos &&
+    intentosRecientes[0].FechaHora -
+    intentosRecientes[limiteIntentos - 1].FechaHora
+        <= TimeSpan.FromMinutes(minutosBloqueo))
+            {
+                DateTime finBloqueo = intentosRecientes[0]
+                    .FechaHora.AddMinutes(minutosBloqueo);
+
+                if (ahora < finBloqueo)
+                {
+                    int minutosRestantes = (int)Math.Ceiling(
+                        (finBloqueo - ahora).TotalMinutes
+                    );
+
+                    ModelState.AddModelError(
+                        string.Empty,
+                        $"Demasiados intentos fallidos. " +
+                        $"Intente nuevamente en {minutosRestantes} minuto(s)."
+                    );
+
+                    return View(modelo);
+                }
+            }
+
             Usuario? usuario = await _context.Usuarios
                 .Include(u => u.UsuarioRoles)
                     .ThenInclude(ur => ur.IdRolNavigation)
@@ -69,7 +111,6 @@ namespace ProyectoClubCreativo.Controllers
         usuario.ContrasenaHash
     ))
             {
-                const int limiteIntentos = 5;
 
                 _context.IntentosAccesos.Add(new IntentosAcceso
                 {
@@ -82,20 +123,36 @@ namespace ProyectoClubCreativo.Controllers
 
                 await _context.SaveChangesAsync();
 
-                DateTime desde = DateTime.Now.AddMinutes(-15);
 
-                int fallidos = await _context.IntentosAccesos.CountAsync(i =>
-                    i.Correo == correoNormalizado &&
-                    !i.Exitoso &&
-                    i.FechaHora >= desde);
+                var intentosActualizados = await _context.IntentosAccesos
+     .AsNoTracking()
+     .Where(i =>
+         i.Correo == correoNormalizado &&
+         i.FechaHora >= desde)
+     .OrderByDescending(i => i.FechaHora)
+     .ThenByDescending(i => i.IdIntentoAcceso)
+     .Take(limiteIntentos)
+     .ToListAsync();
 
-                if (fallidos == limiteIntentos)
+                int fallidos = intentosActualizados
+                    .TakeWhile(i => !i.Exitoso)
+                    .Count();
+
+                if (fallidos >= limiteIntentos)
                 {
                     await _auditoria.RegistrarAlertaAsync(
                         "IntentosFallidosExcedidos",
-                        $"Se registraron {fallidos} intentos fallidos de inicio de sesión para la cuenta {correoNormalizado} en los últimos 15 minutos.",
+                        $"Se registraron {fallidos} intentos fallidos consecutivos de inicio de sesión para la cuenta {correoNormalizado}.",
                         "Critico",
                         usuario?.IdUsuario);
+
+                    ModelState.AddModelError(
+                        string.Empty,
+                        "Demasiados intentos fallidos. " +
+                        "Intente nuevamente en 15 minutos."
+                    );
+
+                    return View(modelo);
                 }
 
                 ModelState.AddModelError(

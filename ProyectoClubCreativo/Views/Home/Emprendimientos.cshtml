@@ -210,26 +210,29 @@
 </section>
 
 
-<section class="cta-emprendimientos">
-    <div class="container">
+@if (Context.Session.GetInt32("IdUsuario") is null ||
+     Context.Session.GetString("RolUsuario") == "Usuario")
+{
+    <section class="cta-emprendimientos">
+        <div class="container">
 
-        <div class="cta-emprendimientos-contenido">
-            <span>Club Creativo MiVo</span>
+            <div class="cta-emprendimientos-contenido">
+                <span>Club Creativo MiVo</span>
 
-            <h2>¿Tenés un emprendimiento creativo?</h2>
+                <h2>¿Tenés un emprendimiento creativo?</h2>
 
-            <p>
-                Sumate a nuestra comunidad y formá parte del directorio
-                de emprendimientos de Club Creativo MiVo.
-            </p>
+                <p>
+                    Sumate a nuestra comunidad y formá parte del directorio
+                    de emprendimientos de Club Creativo MiVo.
+                </p>
 
-            <a asp-controller="Cuenta"
-               asp-action="RegistroEmprendedor"
-               class="boton-emprendimientos boton-emprendimientos-claro">
-                Registrar mi emprendimiento
-            </a>
+                <a asp-controller="Cuenta"
+                   asp-action="RegistroEmprendedor"
+                   class="boton-emprendimientos boton-emprendimientos-claro">
+                    Registrar mi emprendimiento
+                </a>
+            </div>
+
         </div>
-
-    </div>
-</section>
-
+    </section>
+}

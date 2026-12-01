@@ -115,6 +115,62 @@
 
 </section>
 
+<section class="tarjeta-modulo-usuario mb-4">
+
+    <div class="encabezado-tarjeta-modulo">
+        <h2>Mis recompensas canjeadas</h2>
+    </div>
+
+    <div class="lista-movimientos-puntos">
+
+        @if (Model.RecompensasCanjeadas.Any())
+        {
+            @foreach (var canje in Model.RecompensasCanjeadas)
+            {
+                <div class="movimiento-puntos">
+
+                    <div>
+                        <strong>@canje.Nombre</strong>
+
+                        <span>
+                            Fecha de canje:
+                            @canje.FechaCanje.ToString("dd/MM/yyyy")
+                        </span>
+
+                        <span>
+                            Estado: @canje.Estado
+                        </span>
+                    </div>
+
+                    <strong class="puntos-negativos">
+                        -@canje.PuntosUtilizados.ToString("N0") puntos
+                    </strong>
+
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-center py-4">
+
+                <i class="bi bi-gift fs-2 text-muted"></i>
+
+                <p class="mt-3 mb-1">
+                    Todavía no has canjeado recompensas.
+                </p>
+
+                <p class="text-muted mb-0">
+                    Cuando canjees una recompensa,
+                    podrás consultar aquí su información.
+                </p>
+
+            </div>
+        }
+
+    </div>
+
+</section>
+
 <section class="tarjeta-modulo-usuario">
 
     <div class="encabezado-tarjeta-modulo">

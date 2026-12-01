@@ -246,25 +246,28 @@
 
 
 <!-- CTA FINAL -->
-<section class="cta-eventos">
-    <div class="container">
+@if (Context.Session.GetInt32("IdUsuario") is null)
+{
+    <section class="cta-eventos">
+        <div class="container">
 
-        <div class="cta-eventos-contenido">
-            <span>Club Creativo MiVo</span>
+            <div class="cta-eventos-contenido">
+                <span>Club Creativo MiVo</span>
 
-            <h2>No te pierdas nuestros próximos eventos</h2>
+                <h2>No te pierdas nuestros próximos eventos</h2>
 
-            <p>
-                Registrate en el Club y recibí información anticipada
-                sobre fechas, cupos y actividades especiales.
-            </p>
+                <p>
+                    Registrate en el Club y recibí información anticipada
+                    sobre fechas, cupos y actividades especiales.
+                </p>
 
-            <a asp-controller="Cuenta"
-               asp-action="SeleccionarRegistro"
-               class="boton-eventos boton-eventos-claro">
-                Crear una cuenta
-            </a>
+                <a asp-controller="Cuenta"
+                   asp-action="SeleccionarRegistro"
+                   class="boton-eventos boton-eventos-claro">
+                    Crear una cuenta
+                </a>
+            </div>
+
         </div>
-
-    </div>
-</section>
+    </section>
+}

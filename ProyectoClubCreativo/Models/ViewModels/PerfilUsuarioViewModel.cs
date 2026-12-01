@@ -6,6 +6,9 @@ namespace ProyectoClubCreativo.Models.ViewModels
     public class PerfilUsuarioViewModel
     {
         public int IdUsuario { get; set; }
+        public int SaldoPuntos { get; set; }
+
+        public int CantidadFavoritos { get; set; }
 
         [Required(ErrorMessage = "El nombre es obligatorio.")]
         [StringLength(

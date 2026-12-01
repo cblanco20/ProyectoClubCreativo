@@ -20,14 +20,16 @@ namespace ProyectoClubCreativo.Controllers
         private readonly PromocionesService _promociones;
         private readonly AuditoriaService _auditoria;
         private readonly ILogger<UsuarioController> _logger;
+        private readonly IWebHostEnvironment _environment;
 
         public UsuarioController(
-    ClubCreativoDbContext context,
-    PagoService pagoService,
-    NotificacionService notificaciones,
-    PromocionesService promociones,
-    AuditoriaService auditoria,
-    ILogger<UsuarioController> logger)
+      ClubCreativoDbContext context,
+      PagoService pagoService,
+      NotificacionService notificaciones,
+      PromocionesService promociones,
+      AuditoriaService auditoria,
+      ILogger<UsuarioController> logger,
+      IWebHostEnvironment environment)
         {
             _auditoria = auditoria;
             _promociones = promociones;
@@ -35,6 +37,7 @@ namespace ProyectoClubCreativo.Controllers
             _pagoService = pagoService;
             _notificaciones = notificaciones;
             _logger = logger;
+            _environment = environment;
         }
 
         [HttpGet]
@@ -247,6 +250,12 @@ namespace ProyectoClubCreativo.Controllers
             PerfilUsuarioViewModel modelo = new()
             {
                 IdUsuario = usuario.IdUsuario,
+                SaldoPuntos = await _context.MovimientosPuntos
+    .Where(m => m.IdUsuario == usuario.IdUsuario)
+    .SumAsync(m => (int?)m.Puntos) ?? 0,
+
+                CantidadFavoritos = await _context.Favoritos
+    .CountAsync(f => f.IdUsuario == usuario.IdUsuario),
                 Nombre = usuario.Nombre,
                 Apellidos = apellidos,
                 Correo = usuario.Correo,
@@ -314,14 +323,16 @@ namespace ProyectoClubCreativo.Controllers
                 string[] extensionesPermitidas =
                 [
                     ".jpg",
-            ".jpeg",
-            ".png",
-            ".webp"
+        ".jpeg",
+        ".png",
+        ".webp"
                 ];
 
                 string extension = Path
                     .GetExtension(modelo.Fotografia.FileName)
                     .ToLowerInvariant();
+
+                const long tamanoMaximo = 3 * 1024 * 1024;
 
                 if (!extensionesPermitidas.Contains(extension))
                 {
@@ -330,16 +341,67 @@ namespace ProyectoClubCreativo.Controllers
                         "Seleccione una imagen JPG, PNG o WEBP."
                     );
                 }
-
-                const long tamanoMaximo =
-                    3 * 1024 * 1024;
-
-                if (modelo.Fotografia.Length > tamanoMaximo)
+                else if (modelo.Fotografia.Length == 0)
+                {
+                    ModelState.AddModelError(
+                        nameof(modelo.Fotografia),
+                        "La fotografía seleccionada está vacía."
+                    );
+                }
+                else if (modelo.Fotografia.Length > tamanoMaximo)
                 {
                     ModelState.AddModelError(
                         nameof(modelo.Fotografia),
                         "La fotografía no puede superar los 3 MB."
                     );
+                }
+                else
+                {
+                    using var lector = new BinaryReader(
+                        modelo.Fotografia.OpenReadStream()
+                    );
+
+                    byte[] encabezado = lector.ReadBytes(12);
+
+                    bool imagenValida = extension switch
+                    {
+                        ".jpg" or ".jpeg" =>
+                            encabezado.Length >= 3 &&
+                            encabezado[0] == 0xFF &&
+                            encabezado[1] == 0xD8 &&
+                            encabezado[2] == 0xFF,
+
+                        ".png" =>
+                            encabezado.Length >= 8 &&
+                            encabezado.Take(8).SequenceEqual(
+                                new byte[]
+                                {
+                        0x89, 0x50, 0x4E, 0x47,
+                        0x0D, 0x0A, 0x1A, 0x0A
+                                }
+                            ),
+
+                        ".webp" =>
+                            encabezado.Length >= 12 &&
+                            encabezado[0] == 0x52 &&
+                            encabezado[1] == 0x49 &&
+                            encabezado[2] == 0x46 &&
+                            encabezado[3] == 0x46 &&
+                            encabezado[8] == 0x57 &&
+                            encabezado[9] == 0x45 &&
+                            encabezado[10] == 0x42 &&
+                            encabezado[11] == 0x50,
+
+                        _ => false
+                    };
+
+                    if (!imagenValida)
+                    {
+                        ModelState.AddModelError(
+                            nameof(modelo.Fotografia),
+                            "El archivo seleccionado no corresponde al formato de imagen indicado."
+                        );
+                    }
                 }
             }
 
@@ -388,6 +450,13 @@ namespace ProyectoClubCreativo.Controllers
 
             if (!ModelState.IsValid)
             {
+                modelo.SaldoPuntos = await _context.MovimientosPuntos
+                    .Where(m => m.IdUsuario == usuario.IdUsuario)
+                    .SumAsync(m => (int?)m.Puntos) ?? 0;
+
+                modelo.CantidadFavoritos = await _context.Favoritos
+                    .CountAsync(f => f.IdUsuario == usuario.IdUsuario);
+
                 modelo.FotoActual =
                     string.IsNullOrWhiteSpace(usuario.FotoPerfilUrl)
                         ? "/images/logo.jpg"
@@ -412,6 +481,38 @@ namespace ProyectoClubCreativo.Controllers
                 apellidos.Length > 1
                     ? apellidos[1]
                     : null;
+
+            if (modelo.Fotografia is not null &&
+    modelo.Fotografia.Length > 0)
+            {
+                string carpetaPerfiles = Path.Combine(
+                    _environment.WebRootPath,
+                    "uploads",
+                    "perfiles"
+                );
+
+                Directory.CreateDirectory(carpetaPerfiles);
+
+                string extension = Path
+                    .GetExtension(modelo.Fotografia.FileName)
+                    .ToLowerInvariant();
+
+                string nombreArchivo = $"{Guid.NewGuid()}{extension}";
+
+                string rutaArchivo = Path.Combine(
+                    carpetaPerfiles,
+                    nombreArchivo
+                );
+
+                using (var stream = new FileStream(
+                    rutaArchivo, FileMode.CreateNew))
+                {
+                    await modelo.Fotografia.CopyToAsync(stream);
+                }
+
+                usuario.FotoPerfilUrl =
+                    $"/uploads/perfiles/{nombreArchivo}";
+            }
 
             usuario.Nombre = modelo.Nombre.Trim();
             usuario.ApellidoPaterno = apellidoPaterno;
@@ -3988,6 +4089,20 @@ namespace ProyectoClubCreativo.Controllers
 
 
 
+            var recompensasCanjeadas = await _context.CanjesRecompensas
+    .AsNoTracking()
+    .Where(c => c.IdUsuario == idUsuario.Value)
+    .OrderByDescending(c => c.FechaCanje)
+    .ThenByDescending(c => c.IdCanje)
+    .Select(c => new RecompensaCanjeadaViewModel
+    {
+        Nombre = c.IdRecompensaNavigation.Nombre,
+        PuntosUtilizados = c.PuntosUtilizados,
+        FechaCanje = c.FechaCanje,
+        Estado = c.Estado
+    })
+    .ToListAsync();
+
             PuntosRecompensasViewModel modelo = new()
             {
                 NombreUsuario = usuario.Nombre,
@@ -3996,7 +4111,9 @@ namespace ProyectoClubCreativo.Controllers
 
                 Movimientos = movimientos,
 
-                Recompensas = recompensas
+                Recompensas = recompensas,
+
+                RecompensasCanjeadas = recompensasCanjeadas
             };
 
             return View(modelo);

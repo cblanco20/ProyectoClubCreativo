@@ -1,4 +1,6 @@
 ﻿@inject ProyectoClubCreativo.Services.NotificacionService ServicioNotificaciones
+@using Microsoft.EntityFrameworkCore
+@inject ProyectoClubCreativo.Data.ClubCreativoDbContext Db
 @{
     string controladorActual =
         ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
@@ -8,6 +10,18 @@
 
     string nombreUsuario =
         Context.Session.GetString("NombreUsuario") ?? "Usuario";
+    string? fotoPerfilUsuario = null;
+
+    int? idUsuarioFoto = Context.Session.GetInt32("IdUsuario");
+
+    if (idUsuarioFoto.HasValue)
+    {
+        fotoPerfilUsuario = await Db.Usuarios
+            .AsNoTracking()
+            .Where(u => u.IdUsuario == idUsuarioFoto.Value)
+            .Select(u => u.FotoPerfilUrl)
+            .FirstOrDefaultAsync();
+    }
     int notificacionesSinLeer = 0;
 
     try
@@ -102,7 +116,16 @@
         <div class="resumen-menu-usuario">
 
             <div class="avatar-menu-usuario">
-                <i class="bi bi-person-fill"></i>
+                @if (!string.IsNullOrWhiteSpace(fotoPerfilUsuario))
+                {
+                    <img src="@fotoPerfilUsuario"
+                         alt="Fotografía de perfil"
+                         class="foto-avatar-usuario" />
+                }
+                else
+                {
+                    <i class="bi bi-person-fill"></i>
+                }
             </div>
 
             <div>
@@ -347,7 +370,16 @@
                    class="perfil-encabezado-usuario">
 
                     <span class="avatar-encabezado">
-                        <i class="bi bi-person-fill"></i>
+                        @if (!string.IsNullOrWhiteSpace(fotoPerfilUsuario))
+                        {
+                            <img src="@fotoPerfilUsuario"
+                                 alt="Fotografía de perfil"
+                                 class="foto-avatar-usuario" />
+                        }
+                        else
+                        {
+                            <i class="bi bi-person-fill"></i>
+                        }
                     </span>
 
                     <span class="nombre-encabezado">

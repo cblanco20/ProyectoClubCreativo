@@ -125,6 +125,14 @@ namespace ProyectoClubCreativo.Models.ViewModels
         public bool Disponible { get; set; }
     }
 
+    public class RecompensaCanjeadaViewModel
+    {
+        public string Nombre { get; set; } = string.Empty;
+        public int PuntosUtilizados { get; set; }
+        public DateTime FechaCanje { get; set; }
+        public string Estado { get; set; } = string.Empty;
+    }
+
     public class PuntosRecompensasViewModel
     {
         public string NombreUsuario { get; set; } = string.Empty;
@@ -133,6 +141,8 @@ namespace ProyectoClubCreativo.Models.ViewModels
 
         public List<MovimientoPuntosViewModel> Movimientos { get; set; } = [];
         public List<RecompensaViewModel> Recompensas { get; set; } = [];
+
+        public List<RecompensaCanjeadaViewModel> RecompensasCanjeadas { get; set; } = [];
     }
 
     public class FavoritoUsuarioViewModel
