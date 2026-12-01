@@ -3,6 +3,9 @@
 @{
     ViewData["Title"] = "Notificaciones";
     Layout = "~/Views/Shared/_LayoutEmprendedor.cshtml";
+
+    string filtro = ViewBag.Filtro as string ?? "todas";
+    int noLeidas = ViewBag.NoLeidas is int total ? total : 0;
 }
 
 <style>
@@ -71,6 +74,7 @@
 
     .notificacion-contenido {
         flex: 1;
+        min-width: 0;
     }
 
     .notificacion-tipo {
@@ -97,6 +101,29 @@
         color: #99919f;
     }
 
+    .acciones-notificacion-emprendedor {
+        margin-top: 14px;
+    }
+
+    .enlace-solicitud-notificacion {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 16px;
+        border-radius: 10px;
+        background: #f0e7ff;
+        color: #7c3aed;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background .2s ease;
+    }
+
+        .enlace-solicitud-notificacion:hover {
+            background: #e9d5ff;
+            color: #6d28d9;
+        }
+
     .notificaciones-vacias {
         text-align: center;
         padding: 65px 20px;
@@ -114,31 +141,58 @@
             margin-top: 15px;
             color: #777080;
         }
-    .acciones-notificacion-emprendedor {
-    margin-top: 14px;
+
+    /* Filtros */
+    .notificaciones-filtros {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 9px;
+        margin-bottom: 18px;
     }
 
-    .enlace-solicitud-notificacion {
-        display: inline-flex;
+        .notificaciones-filtros button {
+            padding: 8px 16px;
+            color: #66606e;
+            background: #ffffff;
+            border: 1px solid #e3dbee;
+            border-radius: 20px;
+            font-size: 13px;
+        }
+
+            .notificaciones-filtros button.filtro-activo {
+                color: #ffffff;
+                background: #8b5cf6;
+                border-color: #8b5cf6;
+            }
+
+    .notificaciones-acciones {
+        margin-bottom: 16px;
+    }
+
+    /* Menú de opciones */
+    .menu-notificacion .boton-menu-notificacion {
+        padding: 6px 10px;
+        color: #99919f;
+        background: transparent;
+        border: 0;
+        border-radius: 8px;
+        font-size: 18px;
+        line-height: 1;
+    }
+
+        .menu-notificacion .boton-menu-notificacion:hover {
+            background: #f0e7ff;
+            color: #8b5cf6;
+        }
+
+    .menu-notificacion .dropdown-menu {
+        font-size: 13px;
+    }
+
+    .menu-notificacion .dropdown-item {
+        display: flex;
         align-items: center;
         gap: 8px;
-        padding: 9px 16px;
-        border-radius: 10px;
-        background: #f0e7ff;
-        color: #7c3aed;
-        font-size: 13px;
-        font-weight: 600;
-        text-decoration: none;
-        transition: background .2s ease;
-    }
-
-    .enlace-solicitud-notificacion:hover {
-        background: #e9d5ff;
-        color: #6d28d9;
-    }
-
-    .notificacion-contenido {
-        min-width: 0;
     }
 </style>
 
@@ -152,6 +206,40 @@
             de tu emprendimiento.
         </p>
     </div>
+
+    <form method="get" asp-action="Notificaciones" class="notificaciones-filtros">
+        <button type="submit" name="filtro" value="todas"
+                class="@(filtro == "todas" ? "filtro-activo" : null)">
+            Todas
+        </button>
+        <button type="submit" name="filtro" value="no-leidas"
+                class="@(filtro == "no-leidas" ? "filtro-activo" : null)">
+            No leídas@(noLeidas > 0 ? $" ({noLeidas})" : "")
+        </button>
+        <button type="submit" name="filtro" value="leidas"
+                class="@(filtro == "leidas" ? "filtro-activo" : null)">
+            Leídas
+        </button>
+        <button type="submit" name="filtro" value="compras"
+                class="@(filtro == "compras" ? "filtro-activo" : null)">
+            Ventas
+        </button>
+        <button type="submit" name="filtro" value="eventos"
+                class="@(filtro == "eventos" ? "filtro-activo" : null)">
+            Eventos
+        </button>
+    </form>
+
+    @if (noLeidas > 0)
+    {
+        <form asp-action="MarcarTodasNotificaciones" method="post" class="notificaciones-acciones">
+            <input type="hidden" name="filtro" value="@filtro" />
+            <button type="submit" class="boton-secundario-emprendedor">
+                <i class="bi bi-check2-all"></i>
+                Marcar todas como leídas
+            </button>
+        </form>
+    }
 
     <section class="notificaciones-lista">
 
@@ -183,6 +271,7 @@
                             <i class="bi bi-clock"></i>
                             @notificacion.Fecha
                         </small>
+
                         @if (notificacion.Tipo == "Emprendimiento" &&
                             (notificacion.TipoReferencia == "Emprendimiento" ||
                              notificacion.TipoReferencia == "CambiosEnviados"))
@@ -203,7 +292,66 @@
 
                             </div>
                         }
+                        else if (notificacion.IdReferencia.HasValue &&
+                                 (notificacion.TipoReferencia == "Producto" ||
+                                  notificacion.TipoReferencia == "Emprendimiento" ||
+                                  notificacion.TipoReferencia == "Evento" ||
+                                  notificacion.TipoReferencia == "Taller"))
+                        {
+                            string accionDetalle = notificacion.TipoReferencia switch
+                            {
+                                "Producto" => "DetalleProducto",
+                                "Emprendimiento" => "DetalleEmprendimiento",
+                                "Evento" => "DetalleEvento",
+                                "Taller" => "DetalleTaller",
+                                _ => ""
+                            };
 
+                            <div class="mt-2">
+                                <a asp-controller="Home"
+                                   asp-action="@accionDetalle"
+                                   asp-route-id="@notificacion.IdReferencia"
+                                   class="boton-secundario-emprendedor">
+                                    <i class="bi bi-eye"></i>
+                                    Ver detalle
+                                </a>
+                            </div>
+                        }
+
+                    </div>
+
+                    <div class="menu-notificacion dropdown">
+                        <button type="button"
+                                class="boton-menu-notificacion"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                                aria-label="Opciones de la notificación">
+                            <i class="bi bi-three-dots"></i>
+                        </button>
+
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <form asp-action="MarcarNotificacion" method="post">
+                                    <input type="hidden" name="id" value="@notificacion.Id" />
+                                    <input type="hidden" name="leida" value="@((!notificacion.Leida).ToString().ToLowerInvariant())" />
+                                    <input type="hidden" name="filtro" value="@filtro" />
+                                    <button type="submit" class="dropdown-item">
+                                        <i class="bi @(notificacion.Leida ? "bi-envelope" : "bi-envelope-open")"></i>
+                                        @(notificacion.Leida ? "Marcar como no leída" : "Marcar como leída")
+                                    </button>
+                                </form>
+                            </li>
+                            <li>
+                                <form asp-action="EliminarNotificacion" method="post">
+                                    <input type="hidden" name="id" value="@notificacion.Id" />
+                                    <input type="hidden" name="filtro" value="@filtro" />
+                                    <button type="submit" class="dropdown-item text-danger">
+                                        <i class="bi bi-trash"></i>
+                                        Eliminar
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
                     </div>
 
                 </article>
@@ -214,7 +362,9 @@
             <div class="notificaciones-vacias">
                 <i class="bi bi-bell"></i>
                 <p>
-                    Todavía no tienes notificaciones.
+                    @(filtro == "todas"
+                        ? "Todavía no tienes notificaciones."
+                        : "No hay notificaciones para mostrar con este filtro.")
                 </p>
             </div>
         }

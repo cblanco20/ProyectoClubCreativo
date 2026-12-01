@@ -59,6 +59,38 @@
             tu atención.
         </p>
 
+        <form method="get" asp-action="Notificaciones" class="filtros-recibidas-admin">
+            <input type="hidden" name="pestana" value="Recibidas" />
+            <button type="submit" name="filtro" value="todas"
+                    class="@(Model.Filtro == "todas" ? "activo" : null)">
+                Todas
+            </button>
+            <button type="submit" name="filtro" value="no-leidas"
+                    class="@(Model.Filtro == "no-leidas" ? "activo" : null)">
+                No leídas@(Model.CantidadNoLeidas > 0 ? $" ({Model.CantidadNoLeidas})" : "")
+            </button>
+            <button type="submit" name="filtro" value="leidas"
+                    class="@(Model.Filtro == "leidas" ? "activo" : null)">
+                Leídas
+            </button>
+            <button type="submit" name="filtro" value="emprendimientos"
+                    class="@(Model.Filtro == "emprendimientos" ? "activo" : null)">
+                Solicitudes
+            </button>
+        </form>
+
+        @if (Model.CantidadNoLeidas > 0)
+        {
+            <form asp-action="MarcarTodasRecibidas" method="post"
+                  class="acciones-masivas-recibidas-admin">
+                <input type="hidden" name="filtro" value="@Model.Filtro" />
+                <button type="submit" class="boton-admin boton-admin-secundario">
+                    <i class="bi bi-check2-all"></i>
+                    Marcar todas como leídas
+                </button>
+            </form>
+        }
+
         @if (Model.Recibidas.Any())
         {
             <div class="lista-recibidas-admin">
@@ -91,6 +123,39 @@
                                     </span>
                                 }
 
+                                <div class="menu-recibida-admin dropdown">
+                                    <button type="button"
+                                            class="boton-menu-recibida"
+                                            data-bs-toggle="dropdown"
+                                            aria-expanded="false"
+                                            aria-label="Opciones de la notificación">
+                                        <i class="bi bi-three-dots"></i>
+                                    </button>
+
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li>
+                                            <form asp-action="MarcarRecibida" method="post">
+                                                <input type="hidden" name="id" value="@notificacion.Id" />
+                                                <input type="hidden" name="leida" value="@((!notificacion.Leida).ToString().ToLowerInvariant())" />
+                                                <input type="hidden" name="filtro" value="@Model.Filtro" />
+                                                <button type="submit" class="dropdown-item">
+                                                    <i class="bi @(notificacion.Leida ? "bi-envelope" : "bi-envelope-open")"></i>
+                                                    @(notificacion.Leida ? "Marcar como no leída" : "Marcar como leída")
+                                                </button>
+                                            </form>
+                                        </li>
+                                        <li>
+                                            <form asp-action="EliminarRecibida" method="post">
+                                                <input type="hidden" name="id" value="@notificacion.Id" />
+                                                <input type="hidden" name="filtro" value="@Model.Filtro" />
+                                                <button type="submit" class="dropdown-item text-danger">
+                                                    <i class="bi bi-trash"></i>
+                                                    Eliminar
+                                                </button>
+                                            </form>
+                                        </li>
+                                    </ul>
+                                </div>
                             </div>
 
                             <h3>@notificacion.Titulo</h3>
@@ -165,7 +230,7 @@
 
                 <i class="bi bi-bell-slash"></i>
 
-                <h3>No tienes notificaciones recibidas</h3>
+                <h3>@(Model.Filtro == "todas" ? "No tienes notificaciones recibidas" : "No hay notificaciones con este filtro")</h3>
 
                 <p>
                     Las nuevas solicitudes y novedades aparecerán aquí.

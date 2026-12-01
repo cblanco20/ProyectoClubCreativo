@@ -1235,3 +1235,74 @@ transform:translateX(3px);
         font-size: 18px;
     }
 }
+/* Filtros y menú de la bandeja Recibidas */
+.filtros-recibidas-admin {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+    .filtros-recibidas-admin button {
+        padding: 7px 14px;
+        color: #6b6b6b;
+        background: #ffffff;
+        border: 1px solid #e3e3e3;
+        border-radius: 20px;
+        font-size: 13px;
+    }
+
+        .filtros-recibidas-admin button.activo {
+            color: #ffffff;
+            background: var(--color-naranja);
+            border-color: var(--color-naranja);
+        }
+
+.acciones-masivas-recibidas-admin {
+    margin-bottom: 16px;
+}
+
+.menu-recibida-admin {
+    margin-left: auto;
+}
+
+    .menu-recibida-admin .boton-menu-recibida {
+        padding: 4px 9px;
+        color: #8a8a8a;
+        background: transparent;
+        border: 0;
+        border-radius: 8px;
+        font-size: 17px;
+        line-height: 1;
+    }
+
+        .menu-recibida-admin .boton-menu-recibida:hover {
+            background: #fff0df;
+            color: var(--color-naranja);
+        }
+
+    .menu-recibida-admin .dropdown-menu {
+        font-size: 13px;
+    }
+
+    .menu-recibida-admin .dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+/* Punto de "sin leer" en la campana del Admin */
+.accion-icono-admin {
+    position: relative;
+}
+
+.indicador-notificacion-admin {
+    position: absolute;
+    top: 7px;
+    right: 8px;
+    width: 9px;
+    height: 9px;
+    background-color: #ef4444;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+}

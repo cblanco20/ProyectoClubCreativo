@@ -3,6 +3,9 @@
 @{
     ViewData["Title"] = "Notificaciones";
     Layout = "~/Views/Shared/_LayoutUsuario.cshtml";
+
+    string filtro = ViewBag.Filtro as string ?? "todas";
+    int noLeidas = ViewBag.NoLeidas is int total ? total : 0;
 }
 
 <div class="encabezado-pagina-usuario">
@@ -21,83 +24,147 @@
     </a>
 </div>
 
-<div class="filtros-modulo-usuario">
-    <button class="filtro-activo">Todas</button>
-    <button>No leídas</button>
-    <button>Compras</button>
-    <button>Eventos</button>
-    <button>Promociones</button>
-</div>
+<form method="get" asp-action="Notificaciones" class="filtros-modulo-usuario">
+    <button type="submit" name="filtro" value="todas"
+            class="@(filtro == "todas" ? "filtro-activo" : null)">
+        Todas
+    </button>
+    <button type="submit" name="filtro" value="no-leidas"
+            class="@(filtro == "no-leidas" ? "filtro-activo" : null)">
+        No leídas@(noLeidas > 0 ? $" ({noLeidas})" : "")
+    </button>
+    <button type="submit" name="filtro" value="compras"
+            class="@(filtro == "compras" ? "filtro-activo" : null)">
+        Compras
+    </button>
+    <button type="submit" name="filtro" value="eventos"
+            class="@(filtro == "eventos" ? "filtro-activo" : null)">
+        Eventos
+    </button>
+    <button type="submit" name="filtro" value="promociones"
+            class="@(filtro == "promociones" ? "filtro-activo" : null)">
+        Promociones
+    </button>
+</form>
 
-<section class="tarjeta-modulo-usuario lista-notificaciones-completa">
+@if (noLeidas > 0)
+{
+    <form asp-action="MarcarTodasNotificaciones" method="post" class="mb-3">
+        <input type="hidden" name="filtro" value="@filtro" />
+        <button type="submit" class="boton-secundario-usuario">
+            <i class="bi bi-check2-all"></i>
+            Marcar todas como leídas
+        </button>
+    </form>
+}
 
-    @foreach (var notificacion in Model)
-    {
-        string clase =
-            notificacion.Leida
-                ? "notificacion-completa"
-                : "notificacion-completa no-leida";
+@if (!Model.Any())
+{
+    <section class="tarjeta-modulo-usuario">
+        <p>No hay notificaciones para mostrar con este filtro.</p>
+    </section>
+}
+else
+{
+    <section class="tarjeta-modulo-usuario lista-notificaciones-completa">
 
-        <article class="@clase">
+        @foreach (var notificacion in Model)
+        {
+            string clase =
+                notificacion.Leida
+                    ? "notificacion-completa"
+                    : "notificacion-completa no-leida";
 
-            <span class="icono-notificacion-completa">
-                <i class="bi @notificacion.Icono"></i>
-            </span>
+            <article class="@clase">
 
-            <div>
-                <span>@notificacion.Tipo</span>
-                <h2>@notificacion.Titulo</h2>
-                <p>@notificacion.Mensaje</p>
-                <small>@notificacion.Fecha</small>
+                <span class="icono-notificacion-completa">
+                    <i class="bi @notificacion.Icono"></i>
+                </span>
 
-                @* HU-70: Acceso al detalle desde las notificaciones de favoritos. *@
-                @if (notificacion.IdReferencia.HasValue &&
-                     (notificacion.TipoReferencia == "Producto" ||
-                      notificacion.TipoReferencia == "Emprendimiento" ||
-                      notificacion.TipoReferencia == "Evento" ||
-                      notificacion.TipoReferencia == "Taller"))
-                {
-                    string accionDetalle = notificacion.TipoReferencia switch
+                <div>
+                    <span>@notificacion.Tipo</span>
+                    <h2>@notificacion.Titulo</h2>
+                    <p>@notificacion.Mensaje</p>
+                    <small>@notificacion.Fecha</small>
+
+                    @* HU-70: Acceso al detalle desde las notificaciones de favoritos. *@
+                    @if (notificacion.IdReferencia.HasValue &&
+                         (notificacion.TipoReferencia == "Producto" ||
+                          notificacion.TipoReferencia == "Emprendimiento" ||
+                          notificacion.TipoReferencia == "Evento" ||
+                          notificacion.TipoReferencia == "Taller"))
                     {
-                        "Producto" => "DetalleProducto",
-                        "Emprendimiento" => "DetalleEmprendimiento",
-                        "Evento" => "DetalleEvento",
-                        "Taller" => "DetalleTaller",
-                        _ => ""
-                    };
+                        string accionDetalle = notificacion.TipoReferencia switch
+                        {
+                            "Producto" => "DetalleProducto",
+                            "Emprendimiento" => "DetalleEmprendimiento",
+                            "Evento" => "DetalleEvento",
+                            "Taller" => "DetalleTaller",
+                            _ => ""
+                        };
 
-                    <div class="mt-2">
-                        <a asp-controller="Home"
-                           asp-action="@accionDetalle"
-                           asp-route-id="@notificacion.IdReferencia"
-                           class="boton-secundario-usuario">
-                            <i class="bi bi-eye"></i>
-                            Ver detalle
-                        </a>
-                    </div>
-                }
+                        <div class="mt-2">
+                            <a asp-controller="Home"
+                               asp-action="@accionDetalle"
+                               asp-route-id="@notificacion.IdReferencia"
+                               class="boton-secundario-usuario">
+                                <i class="bi bi-eye"></i>
+                                Ver detalle
+                            </a>
+                        </div>
+                    }
 
-                @if (notificacion.Tipo == "Compra" &&
-                     !string.IsNullOrWhiteSpace(notificacion.NumeroOrden))
-                {
-                    <div class="mt-2">
-                        <a asp-controller="Usuario"
-                           asp-action="DetalleCompra"
-                           asp-route-id="@notificacion.NumeroOrden"
-                           class="boton-secundario-usuario">
-                            <i class="bi bi-receipt"></i>
-                            Ver detalle de compra
-                        </a>
-                    </div>
-                }
-            </div>
+                    @if (notificacion.Tipo == "Compra" &&
+                         !string.IsNullOrWhiteSpace(notificacion.NumeroOrden))
+                    {
+                        <div class="mt-2">
+                            <a asp-controller="Usuario"
+                               asp-action="DetalleCompra"
+                               asp-route-id="@notificacion.NumeroOrden"
+                               class="boton-secundario-usuario">
+                                <i class="bi bi-receipt"></i>
+                                Ver detalle de compra
+                            </a>
+                        </div>
+                    }
+                </div>
 
-            <button type="button"
-                    aria-label="Opciones">
-                <i class="bi bi-three-dots"></i>
-            </button>
+                <div class="menu-notificacion dropdown">
+                    <button type="button"
+                            class="boton-menu-notificacion"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false"
+                            aria-label="Opciones de la notificación">
+                        <i class="bi bi-three-dots"></i>
+                    </button>
 
-        </article>
-    }
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li>
+                            <form asp-action="MarcarNotificacion" method="post">
+                                <input type="hidden" name="id" value="@notificacion.Id" />
+                                <input type="hidden" name="leida" value="@((!notificacion.Leida).ToString().ToLowerInvariant())" />
+                                <input type="hidden" name="filtro" value="@filtro" />
+                                <button type="submit" class="dropdown-item">
+                                    <i class="bi @(notificacion.Leida ? "bi-envelope" : "bi-envelope-open")"></i>
+                                    @(notificacion.Leida ? "Marcar como no leída" : "Marcar como leída")
+                                </button>
+                            </form>
+                        </li>
+                        <li>
+                            <form asp-action="EliminarNotificacion" method="post">
+                                <input type="hidden" name="id" value="@notificacion.Id" />
+                                <input type="hidden" name="filtro" value="@filtro" />
+                                <button type="submit" class="dropdown-item text-danger">
+                                    <i class="bi bi-trash"></i>
+                                    Eliminar
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
 
-</section>
+            </article>
+        }
+
+    </section>
+}

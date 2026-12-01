@@ -930,9 +930,10 @@ namespace ProyectoClubCreativo.Controllers
             await transaccion.CommitAsync();
 
             await NotificarResolucionSolicitudAsync(
-                emprendimiento,
-                aprobada: true,
-                motivo: null);
+     emprendimiento,
+     aprobada: true,
+     motivo: null,
+     esReactivacion: esReactivacion);
 
             // HU-70: Notificar la aprobación de novedades de emprendimientos favoritos.
             List<int> idsUsuariosFavoritos = await _context.Favoritos
@@ -1061,9 +1062,10 @@ namespace ProyectoClubCreativo.Controllers
             await transaccion.CommitAsync();
 
             await NotificarResolucionSolicitudAsync(
-                emprendimiento,
-                aprobada: false,
-                motivo: motivoRechazo);
+     emprendimiento,
+     aprobada: false,
+     motivo: motivoRechazo,
+     esReactivacion: esReactivacion);
 
             TempData["MensajeAdmin"] =
                 "La solicitud fue rechazada y se notificó el motivo al solicitante.";
@@ -1072,64 +1074,98 @@ namespace ProyectoClubCreativo.Controllers
         }
 
         private async Task NotificarResolucionSolicitudAsync(
-            Emprendimiento emprendimiento,
-            bool aprobada,
-            string? motivo)
+    Emprendimiento emprendimiento,
+    bool aprobada,
+    string? motivo,
+    bool esReactivacion = false)
         {
-            string? correoDestino =
-                emprendimiento.IdUsuarioPropietarioNavigation?.Correo;
-
-            if (string.IsNullOrWhiteSpace(correoDestino))
-            {
-                return;
-            }
-
             string nombreDestinatario =
                 emprendimiento.IdUsuarioPropietarioNavigation?.Nombre
                     ?? "emprendedor";
 
-            string asunto = aprobada
-                ? "Tu solicitud de emprendimiento fue aprobada - Club Creativo"
-                : "Resultado de tu solicitud de emprendimiento - Club Creativo";
+            string nombre = PlantillaCorreo.E(emprendimiento.NombreComercial);
+            string saludo = $"<p>Hola {PlantillaCorreo.E(nombreDestinatario)},</p>";
 
-            string titulo = aprobada
-                ? "¡Tu solicitud fue aprobada!"
-                : "Resultado de tu solicitud";
+            string asunto;
+            string titulo;
+            string cuerpo;
 
-            string cuerpo = aprobada
-                ? $@"
-                    <p>Hola {PlantillaCorreo.E(nombreDestinatario)},</p>
-                    <p>¡Buenas noticias! Tu solicitud para incorporar
-                       «<strong>{PlantillaCorreo.E(emprendimiento.NombreComercial)}</strong>» a Club Creativo fue <strong>aprobada</strong>.</p>
-                    <p>Ya puedes iniciar sesión con tu cuenta de emprendedor para administrar tu perfil, productos y participación en la plataforma.</p>"
-                : $@"
-                    <p>Hola {PlantillaCorreo.E(nombreDestinatario)},</p>
-                    <p>Tu solicitud para incorporar «<strong>{PlantillaCorreo.E(emprendimiento.NombreComercial)}</strong>» a Club Creativo fue <strong>rechazada</strong>.</p>
+            if (aprobada)
+            {
+                asunto = esReactivacion
+                    ? "Tu emprendimiento fue reactivado - Club Creativo"
+                    : "Tu solicitud de emprendimiento fue aprobada - Club Creativo";
+
+                titulo = esReactivacion
+                    ? "¡Tu emprendimiento fue reactivado!"
+                    : "¡Tu solicitud fue aprobada!";
+
+                cuerpo = esReactivacion
+                    ? $@"{saludo}
+                        <p>Tu solicitud de reactivación de «<strong>{nombre}</strong>» fue <strong>aprobada</strong>.
+                           Tu emprendimiento vuelve a estar activo en Club Creativo.</p>"
+                    : $@"{saludo}
+                        <p>¡Buenas noticias! Tu solicitud para incorporar
+                           «<strong>{nombre}</strong>» a Club Creativo fue <strong>aprobada</strong>.</p>
+                        <p>Ya puedes iniciar sesión con tu cuenta de emprendedor para administrar tu perfil, productos y participación en la plataforma.</p>";
+            }
+            else
+            {
+                asunto = "Resultado de tu solicitud de emprendimiento - Club Creativo";
+                titulo = "Resultado de tu solicitud";
+
+                cuerpo = $@"{saludo}
+                    <p>Tu solicitud {(esReactivacion ? "de reactivación de" : "para incorporar")} «<strong>{nombre}</strong>»{(esReactivacion ? "" : " a Club Creativo")} fue <strong>rechazada</strong>.</p>
                     <p>Motivo indicado por el equipo revisor:</p>
                     <p style=""background:#faf7ff;border-left:4px solid #a855c7;padding:12px 16px;border-radius:6px;"">{PlantillaCorreo.E(motivo)}</p>
                     <p>Puedes iniciar sesión, corregir la información de tu emprendimiento y volver a enviarla para revisión.</p>";
+            }
 
             string urlBase = $"{Request.Scheme}://{Request.Host}";
 
-            string contenidoCorreo = PlantillaCorreo.Construir(
+            await _notificaciones.NotificarAsync(
+                idUsuario: emprendimiento.IdUsuarioPropietario,
                 titulo: titulo,
-                cuerpoHtml: cuerpo,
+                mensaje: titulo,
+                tipo: "Emprendimiento",
+                asuntoCorreo: asunto,
+                cuerpoCorreoHtml: cuerpo,
                 textoBoton: "Iniciar sesión",
                 urlBoton: $"{urlBase}/Cuenta/IniciarSesion",
-                urlBase: urlBase);
+                urlBase: urlBase,
+                guardarEnPlataforma: false);
+        }
+        private async Task NotificarDesactivacionAsync(
+    Emprendimiento emprendimiento,
+    string motivo)
+        {
+            string nombre = await _context.Usuarios
+                .AsNoTracking()
+                .Where(u => u.IdUsuario == emprendimiento.IdUsuarioPropietario)
+                .Select(u => u.Nombre)
+                .FirstOrDefaultAsync() ?? "emprendedor";
 
-            try
-            {
-                await _correoService.EnviarCorreoAsync(
-                    correoDestino,
-                    asunto,
-                    contenidoCorreo
-                );
-            }
-            catch
-            {
+            string cuerpo = $@"
+                <p>Hola {PlantillaCorreo.E(nombre)},</p>
+                <p>Te informamos que tu emprendimiento
+                   «<strong>{PlantillaCorreo.E(emprendimiento.NombreComercial)}</strong>» fue <strong>desactivado</strong> por el equipo administrador de Club Creativo.</p>
+                <p>Motivo indicado:</p>
+                <p style=""background:#faf7ff;border-left:4px solid #a855c7;padding:12px 16px;border-radius:6px;"">{PlantillaCorreo.E(motivo)}</p>
+                <p>Si tienes dudas sobre esta decisión, puedes comunicarte con el equipo de Club Creativo.</p>";
 
-            }
+            string urlBase = $"{Request.Scheme}://{Request.Host}";
+
+            await _notificaciones.NotificarAsync(
+                idUsuario: emprendimiento.IdUsuarioPropietario,
+                titulo: "Emprendimiento desactivado",
+                mensaje: "Emprendimiento desactivado",
+                tipo: "Emprendimiento",
+                asuntoCorreo: "Tu emprendimiento fue desactivado - Club Creativo",
+                cuerpoCorreoHtml: cuerpo,
+                textoBoton: "Iniciar sesión",
+                urlBoton: $"{urlBase}/Cuenta/IniciarSesion",
+                urlBase: urlBase,
+                guardarEnPlataforma: false);
         }
         private async Task NotificarPagoSinpeAsync(
     int idEmprendimiento,
@@ -1146,17 +1182,24 @@ namespace ProyectoClubCreativo.Controllers
                 .FirstOrDefaultAsync(e =>
                     e.IdEmprendimiento == idEmprendimiento);
 
-            string? correoDestino =
-                emprendimiento?.IdUsuarioPropietarioNavigation?.Correo;
-
-            if (string.IsNullOrWhiteSpace(correoDestino))
+            if (emprendimiento is null)
             {
                 return;
             }
 
             string nombre =
-                emprendimiento?.IdUsuarioPropietarioNavigation?.Nombre
+                emprendimiento.IdUsuarioPropietarioNavigation?.Nombre
                 ?? "emprendedor";
+
+            string motivoTexto = string.IsNullOrWhiteSpace(motivo)
+                ? "No se especificó un motivo."
+                : motivo.Trim();
+
+            bool tieneFechas = fechaInicio.HasValue && fechaFin.HasValue;
+
+            bool programada = aprobado &&
+                fechaInicio.HasValue &&
+                fechaInicio.Value > DateOnly.FromDateTime(DateTime.Today);
 
             string asunto = aprobado
                 ? "Pago SINPE aprobado - Club Creativo"
@@ -1166,87 +1209,61 @@ namespace ProyectoClubCreativo.Controllers
                 ? "¡Tu pago SINPE fue aprobado!"
                 : "Resultado de tu pago SINPE";
 
+            string mensaje;
             string cuerpo;
 
             if (aprobado)
             {
+                string vigencia = tieneFechas
+                    ? $"Vigencia: del {fechaInicio!.Value:dd/MM/yyyy} al {fechaFin!.Value:dd/MM/yyyy}. "
+                    : string.Empty;
+
+                mensaje =
+                    $"Tu pago SINPE Móvil de ₡{monto:N2} para el plan «{nombrePlan}» fue aprobado. " +
+                    vigencia +
+                    (programada
+                        ? "Tu suscripción se activará automáticamente en la fecha de inicio."
+                        : "Tu suscripción ya está activa.");
+
                 cuerpo = $@"
             <p>Hola {PlantillaCorreo.E(nombre)},</p>
-
-            <p>¡Buenas noticias! Hemos verificado y aprobado
-            tu pago mediante SINPE Móvil para el plan
+            <p>¡Buenas noticias! Hemos verificado y aprobado tu pago mediante SINPE Móvil para el plan
             <strong>{PlantillaCorreo.E(nombrePlan)}</strong>.</p>
-
-            <p><strong>Monto aprobado:</strong>
-            ₡{monto:N2}</p>
-
-            <p><strong>Fecha de inicio:</strong>
-            {fechaInicio:dd/MM/yyyy}</p>
-
-            <p><strong>Fecha de vencimiento:</strong>
-            {fechaFin:dd/MM/yyyy}</p>
-
-            <p>Si la fecha de inicio todavía no ha llegado,
-            tu suscripción se activará automáticamente
-            cuando corresponda.</p>
-
-            <p>Puedes consultar el estado de tu plan
-            ingresando a Club Creativo MiVo.</p>";
+            <p><strong>Monto aprobado:</strong> ₡{monto:N2}</p>
+            {(tieneFechas ? $@"<p><strong>Fecha de inicio:</strong> {fechaInicio!.Value:dd/MM/yyyy}</p>
+            <p><strong>Fecha de vencimiento:</strong> {fechaFin!.Value:dd/MM/yyyy}</p>" : string.Empty)}
+            <p>Si la fecha de inicio todavía no ha llegado, tu suscripción se activará automáticamente cuando corresponda.</p>
+            <p>Puedes consultar el estado de tu plan ingresando a Club Creativo MiVo.</p>";
             }
             else
             {
+                mensaje =
+                    $"Tu pago SINPE Móvil de ₡{monto:N2} para el plan «{nombrePlan}» no fue aprobado. " +
+                    $"Motivo: {motivoTexto} " +
+                    "Puedes registrar una nueva solicitud con los datos de pago correspondientes.";
+
                 cuerpo = $@"
             <p>Hola {PlantillaCorreo.E(nombre)},</p>
-
-            <p>Te informamos que tu solicitud de pago
-            mediante SINPE Móvil para el plan
-            <strong>{PlantillaCorreo.E(nombrePlan)}</strong>
-            no fue aprobada.</p>
-
-            <p><strong>Monto de la solicitud:</strong>
-            ₡{monto:N2}</p>
-
+            <p>Te informamos que tu solicitud de pago mediante SINPE Móvil para el plan
+            <strong>{PlantillaCorreo.E(nombrePlan)}</strong> no fue aprobada.</p>
+            <p><strong>Monto de la solicitud:</strong> ₡{monto:N2}</p>
             <p><strong>Motivo del rechazo:</strong></p>
-
-            <p style=""background:#faf7ff;
-                border-left:4px solid #a855c7;
-                padding:12px 16px;
-                border-radius:6px;"">
-                {PlantillaCorreo.E(motivo)}
-            </p>
-
-            <p>Si deseas adquirir el plan,
-            puedes revisar el motivo indicado
-            y registrar una nueva solicitud
-            con los datos de pago correspondientes.</p>";
+            <p style=""background:#faf7ff;border-left:4px solid #a855c7;padding:12px 16px;border-radius:6px;"">{PlantillaCorreo.E(motivoTexto)}</p>
+            <p>Si deseas adquirir el plan, puedes revisar el motivo indicado y registrar una nueva solicitud con los datos de pago correspondientes.</p>";
             }
 
             string urlBase = $"{Request.Scheme}://{Request.Host}";
 
-            string contenidoCorreo = PlantillaCorreo.Construir(
+            await _notificaciones.NotificarAsync(
+                idUsuario: emprendimiento.IdUsuarioPropietario,
                 titulo: titulo,
-                cuerpoHtml: cuerpo,
+                mensaje: mensaje,
+                tipo: "Suscripciones",
+                asuntoCorreo: asunto,
+                cuerpoCorreoHtml: cuerpo,
                 textoBoton: "Ver mi suscripción",
                 urlBoton: $"{urlBase}/Emprendedor/MiSuscripcion",
                 urlBase: urlBase);
-
-            try
-            {
-                await _correoService.EnviarCorreoAsync(
-                    correoDestino,
-                    asunto,
-                    contenidoCorreo);
-            }
-            catch (Exception ex)
-            {
-                var logger = HttpContext.RequestServices
-                    .GetRequiredService<ILogger<AdminController>>();
-
-                logger.LogError(
-                    ex,
-                    "Error al enviar el correo de resolución del pago SINPE. Solicitud del emprendimiento: {IdEmprendimiento}",
-                    idEmprendimiento);
-            }
         }
 
         [HttpPost]
@@ -1310,9 +1327,12 @@ namespace ProyectoClubCreativo.Controllers
                 Leida = false,
                 FechaLectura = null
             });
-
             await _context.SaveChangesAsync();
             await transaccion.CommitAsync();
+
+            await NotificarDesactivacionAsync(
+                emprendimiento,
+                modelo.Motivo.Trim());
 
             TempData["MensajeAdmin"] =
                 "El emprendimiento fue desactivado y se notificó el motivo al propietario.";
@@ -2439,6 +2459,10 @@ namespace ProyectoClubCreativo.Controllers
             _context.Eventos.Add(evento);
 
             await _context.SaveChangesAsync();
+
+            await _notificaciones.NotificarNuevoEventoAsync(
+                evento,
+                $"{Request.Scheme}://{Request.Host}");
 
             TempData["MensajeAdmin"] =
                 $"El evento \"{evento.Nombre}\" fue creado correctamente.";
@@ -4878,7 +4902,9 @@ namespace ProyectoClubCreativo.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Notificaciones(string pestana = "Enviar")
+        public async Task<IActionResult> Notificaciones(
+            string pestana = "Enviar",
+            string? filtro = null)
         {
             int? idUsuario = HttpContext.Session.GetInt32("IdUsuario");
 
@@ -4894,6 +4920,8 @@ namespace ProyectoClubCreativo.Controllers
                 pestana = "Enviar";
             }
 
+            string filtroActual = NotificacionService.NormalizarFiltro(filtro);
+
             return View(new NotificacionesAdminViewModel
             {
                 Pestana = pestana,
@@ -4901,20 +4929,23 @@ namespace ProyectoClubCreativo.Controllers
                 Historial = await ObtenerHistorialNotificacionesAsync(),
 
                 Recibidas = await ObtenerNotificacionesRecibidasAsync(
-                    idUsuario.Value),
+                    idUsuario.Value,
+                    filtroActual),
 
-                CantidadNoLeidas = await _context.Notificaciones
-                    .CountAsync(n =>
-                        n.IdUsuario == idUsuario.Value &&
-                        !n.Leida)
+                CantidadNoLeidas = await _notificaciones
+                    .ContarNoLeidasAsync(idUsuario.Value),
+
+                Filtro = filtroActual
             });
         }
+
         private async Task<List<NotificacionRecibidaAdminViewModel>>
-    ObtenerNotificacionesRecibidasAsync(int idUsuario)
+            ObtenerNotificacionesRecibidasAsync(
+                int idUsuario,
+                string? filtro = null)
         {
-            var notificaciones = await _context.Notificaciones
-                .AsNoTracking()
-                .Where(n => n.IdUsuario == idUsuario)
+            var notificaciones = await _notificaciones
+                .Consultar(idUsuario, filtro)
                 .OrderByDescending(n => n.FechaEnvio)
                 .ThenByDescending(n => n.IdNotificacion)
                 .ToListAsync();
@@ -4976,6 +5007,59 @@ namespace ProyectoClubCreativo.Controllers
             return RedirectToAction(
                 nameof(Notificaciones),
                 new { pestana = "Recibidas" });
+        }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> MarcarRecibida(long id, bool leida, string? filtro)
+        {
+            int? idUsuario = HttpContext.Session.GetInt32("IdUsuario");
+
+            if (!idUsuario.HasValue)
+            {
+                return RedirectToAction("IniciarSesion", "Cuenta");
+            }
+
+            await _notificaciones.CambiarLecturaAsync(idUsuario.Value, id, leida);
+
+            return RedirectToAction(
+                nameof(Notificaciones),
+                new { pestana = "Recibidas", filtro });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> MarcarTodasRecibidas(string? filtro)
+        {
+            int? idUsuario = HttpContext.Session.GetInt32("IdUsuario");
+
+            if (!idUsuario.HasValue)
+            {
+                return RedirectToAction("IniciarSesion", "Cuenta");
+            }
+
+            await _notificaciones.MarcarTodasLeidasAsync(idUsuario.Value);
+
+            return RedirectToAction(
+                nameof(Notificaciones),
+                new { pestana = "Recibidas", filtro });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EliminarRecibida(long id, string? filtro)
+        {
+            int? idUsuario = HttpContext.Session.GetInt32("IdUsuario");
+
+            if (!idUsuario.HasValue)
+            {
+                return RedirectToAction("IniciarSesion", "Cuenta");
+            }
+
+            await _notificaciones.EliminarAsync(idUsuario.Value, id);
+
+            return RedirectToAction(
+                nameof(Notificaciones),
+                new { pestana = "Recibidas", filtro });
         }
 
         [HttpPost]

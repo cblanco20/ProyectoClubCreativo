@@ -1,4 +1,5 @@
-﻿@{
+﻿@inject ProyectoClubCreativo.Services.NotificacionService ServicioNotificaciones
+@{
     string controladorActual =
         ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
 
@@ -7,7 +8,22 @@
 
     string nombreUsuario =
         Context.Session.GetString("NombreUsuario") ?? "Usuario";
+    int notificacionesSinLeer = 0;
 
+    try
+    {
+        int? idUsuarioLayout = Context.Session.GetInt32("IdUsuario");
+
+        if (idUsuarioLayout.HasValue)
+        {
+            notificacionesSinLeer =
+                await ServicioNotificaciones.ContarNoLeidasAsync(idUsuarioLayout.Value);
+        }
+    }
+    catch
+    {
+        notificacionesSinLeer = 0;
+    }
     string ClaseUsuario(string accion)
     {
         return controladorActual == "Usuario" &&
@@ -319,7 +335,11 @@
                    aria-label="Notificaciones">
 
                     <i class="bi bi-bell"></i>
-                    <span class="indicador-notificacion"></span>
+                    @if (notificacionesSinLeer > 0)
+                    {
+                        <span class="indicador-notificacion"
+                              title="@notificacionesSinLeer sin leer"></span>
+                    }
                 </a>
 
                 <a asp-controller="Usuario"

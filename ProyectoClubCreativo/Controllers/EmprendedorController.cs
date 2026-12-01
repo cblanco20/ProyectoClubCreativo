@@ -260,7 +260,7 @@ namespace ProyectoClubCreativo.Controllers
 
 
         [HttpGet]
-        public async Task<IActionResult> Notificaciones()
+        public async Task<IActionResult> Notificaciones(string? filtro = null)
         {
             int? idUsuario = HttpContext.Session.GetInt32("IdUsuario");
 
@@ -269,10 +269,12 @@ namespace ProyectoClubCreativo.Controllers
                 return RedirectToAction("IniciarSesion", "Cuenta");
             }
 
-            var datos = await _context.Notificaciones
-                .AsNoTracking()
-                .Where(n => n.IdUsuario == idUsuario.Value)
+            string filtroActual = NotificacionService.NormalizarFiltro(filtro);
+
+            var datos = await _notificaciones
+                .Consultar(idUsuario.Value, filtroActual)
                 .OrderByDescending(n => n.FechaEnvio)
+                .ThenByDescending(n => n.IdNotificacion)
                 .ToListAsync();
 
             var modelo = datos.Select(n => new NotificacionListadoViewModel
@@ -284,13 +286,66 @@ namespace ProyectoClubCreativo.Controllers
                 Fecha = n.FechaEnvio.ToString("dd/MM/yyyy HH:mm"),
                 Icono = n.Tipo == "Compra"
                     ? "bi-bag-check-fill"
-                    : "bi-bell-fill",
+                    : n.Tipo == "Evento"
+                        ? "bi-calendar-check-fill"
+                        : "bi-bell-fill",
+                Leida = n.Leida,
                 TipoReferencia = n.TipoReferencia,
-                IdReferencia = n.IdReferencia,
-                Leida = n.Leida
+                IdReferencia = n.IdReferencia
             }).ToList();
 
+            ViewBag.Filtro = filtroActual;
+            ViewBag.NoLeidas = await _notificaciones.ContarNoLeidasAsync(idUsuario.Value);
+
             return View(modelo);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> MarcarNotificacion(int id, bool leida, string? filtro)
+        {
+            int? idUsuario = HttpContext.Session.GetInt32("IdUsuario");
+
+            if (!idUsuario.HasValue)
+            {
+                return RedirectToAction("IniciarSesion", "Cuenta");
+            }
+
+            await _notificaciones.CambiarLecturaAsync(idUsuario.Value, id, leida);
+
+            return RedirectToAction(nameof(Notificaciones), new { filtro });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> MarcarTodasNotificaciones(string? filtro)
+        {
+            int? idUsuario = HttpContext.Session.GetInt32("IdUsuario");
+
+            if (!idUsuario.HasValue)
+            {
+                return RedirectToAction("IniciarSesion", "Cuenta");
+            }
+
+            await _notificaciones.MarcarTodasLeidasAsync(idUsuario.Value);
+
+            return RedirectToAction(nameof(Notificaciones), new { filtro });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EliminarNotificacion(int id, string? filtro)
+        {
+            int? idUsuario = HttpContext.Session.GetInt32("IdUsuario");
+
+            if (!idUsuario.HasValue)
+            {
+                return RedirectToAction("IniciarSesion", "Cuenta");
+            }
+
+            await _notificaciones.EliminarAsync(idUsuario.Value, id);
+
+            return RedirectToAction(nameof(Notificaciones), new { filtro });
         }
 
 

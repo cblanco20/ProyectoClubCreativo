@@ -1,4 +1,5 @@
-﻿@{
+﻿@inject ProyectoClubCreativo.Services.NotificacionService ServicioNotificaciones
+@{
     string controladorActual =
         ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
 
@@ -26,6 +27,23 @@
         "Rechazado" => ("bi-x-circle-fill", "Solicitud rechazada"),
         _ => ("bi-hourglass-split", "Solicitud pendiente")
     };
+
+    int notificacionesSinLeer = 0;
+
+    try
+    {
+        int? idUsuarioLayout = Context.Session.GetInt32("IdUsuario");
+
+        if (idUsuarioLayout.HasValue)
+        {
+            notificacionesSinLeer =
+                await ServicioNotificaciones.ContarNoLeidasAsync(idUsuarioLayout.Value);
+        }
+    }
+    catch
+    {
+        notificacionesSinLeer = 0;
+    }
 }
 
 <!DOCTYPE html>
@@ -378,6 +396,12 @@
                    title="Notificaciones">
 
                     <i class="bi bi-bell-fill"></i>
+
+                    @if (notificacionesSinLeer > 0)
+                    {
+                        <span class="indicador-notificacion-emprendedor"
+                              title="@notificacionesSinLeer sin leer"></span>
+                    }
 
                 </a>
 

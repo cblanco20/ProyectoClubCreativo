@@ -4648,18 +4648,21 @@ namespace ProyectoClubCreativo.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Notificaciones()
+        public async Task<IActionResult> Notificaciones(string? filtro = null)
         {
             int? idUsuario = HttpContext.Session.GetInt32("IdUsuario");
 
             if (!idUsuario.HasValue)
             {
-                return RedirectToAction("InicioSesion", "Cuenta");
+                return RedirectToAction("IniciarSesion", "Cuenta");
             }
 
-            var notificaciones = await _context.Notificaciones
-                .Where(n => n.IdUsuario == idUsuario.Value)
+            string filtroActual = NotificacionService.NormalizarFiltro(filtro);
+
+            var notificaciones = await _notificaciones
+                .Consultar(idUsuario.Value, filtroActual)
                 .OrderByDescending(n => n.FechaEnvio)
+                .ThenByDescending(n => n.IdNotificacion)
                 .Select(n => new NotificacionListadoViewModel
                 {
                     Id = (int)n.IdNotificacion,
@@ -4686,9 +4689,59 @@ namespace ProyectoClubCreativo.Controllers
                 })
                 .ToListAsync();
 
+            ViewBag.Filtro = filtroActual;
+            ViewBag.NoLeidas = await _notificaciones.ContarNoLeidasAsync(idUsuario.Value);
+
             return View(notificaciones);
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> MarcarNotificacion(int id, bool leida, string? filtro)
+        {
+            int? idUsuario = HttpContext.Session.GetInt32("IdUsuario");
+
+            if (!idUsuario.HasValue)
+            {
+                return RedirectToAction("IniciarSesion", "Cuenta");
+            }
+
+            await _notificaciones.CambiarLecturaAsync(idUsuario.Value, id, leida);
+
+            return RedirectToAction(nameof(Notificaciones), new { filtro });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> MarcarTodasNotificaciones(string? filtro)
+        {
+            int? idUsuario = HttpContext.Session.GetInt32("IdUsuario");
+
+            if (!idUsuario.HasValue)
+            {
+                return RedirectToAction("IniciarSesion", "Cuenta");
+            }
+
+            await _notificaciones.MarcarTodasLeidasAsync(idUsuario.Value);
+
+            return RedirectToAction(nameof(Notificaciones), new { filtro });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EliminarNotificacion(int id, string? filtro)
+        {
+            int? idUsuario = HttpContext.Session.GetInt32("IdUsuario");
+
+            if (!idUsuario.HasValue)
+            {
+                return RedirectToAction("IniciarSesion", "Cuenta");
+            }
+
+            await _notificaciones.EliminarAsync(idUsuario.Value, id);
+
+            return RedirectToAction(nameof(Notificaciones), new { filtro });
+        }
 
         // HU-49: Consultar las preferencias de notificación.
         [HttpGet]

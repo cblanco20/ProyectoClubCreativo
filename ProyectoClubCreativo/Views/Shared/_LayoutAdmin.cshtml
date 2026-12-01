@@ -1,6 +1,23 @@
-﻿@{
+﻿@inject ProyectoClubCreativo.Services.NotificacionService ServicioNotificaciones
+@{
     string accionActual = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
 
+    int notificacionesSinLeer = 0;
+
+    try
+    {
+        int? idUsuarioLayout = Context.Session.GetInt32("IdUsuario");
+
+        if (idUsuarioLayout.HasValue)
+        {
+            notificacionesSinLeer =
+                await ServicioNotificaciones.ContarNoLeidasAsync(idUsuarioLayout.Value);
+        }
+    }
+    catch
+    {
+        notificacionesSinLeer = 0;
+    }
     string ClaseAdmin(string accion)
     {
         return accionActual == accion ? "enlace-admin activo" : "enlace-admin";
@@ -147,6 +164,11 @@
                    style="text-decoration:none; color:inherit;">
 
                     <i class="bi bi-bell"></i>
+                    @if (notificacionesSinLeer > 0)
+                    {
+                        <span class="indicador-notificacion-admin"
+                              title="@notificacionesSinLeer sin leer"></span>
+                    }
 
                 </a>
                 <div class="perfil-encabezado-admin">

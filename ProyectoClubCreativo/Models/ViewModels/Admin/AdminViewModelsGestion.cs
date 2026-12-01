@@ -63,6 +63,8 @@ namespace ProyectoClubCreativo.Models.ViewModels.Admin
         public List<NotificacionRecibidaAdminViewModel> Recibidas { get; set; } = [];
 
         public int CantidadNoLeidas { get; set; }
+
+        public string Filtro { get; set; } = "todas";
     }
 
     // ---------- GALERÍAS ----------
