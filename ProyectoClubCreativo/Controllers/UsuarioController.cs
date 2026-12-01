@@ -19,19 +19,22 @@ namespace ProyectoClubCreativo.Controllers
         private readonly NotificacionService _notificaciones;
         private readonly PromocionesService _promociones;
         private readonly AuditoriaService _auditoria;
+        private readonly ILogger<UsuarioController> _logger;
 
         public UsuarioController(
     ClubCreativoDbContext context,
     PagoService pagoService,
     NotificacionService notificaciones,
     PromocionesService promociones,
-    AuditoriaService auditoria)
+    AuditoriaService auditoria,
+    ILogger<UsuarioController> logger)
         {
             _auditoria = auditoria;
             _promociones = promociones;
             _context = context;
             _pagoService = pagoService;
             _notificaciones = notificaciones;
+            _logger = logger;
         }
 
         [HttpGet]
@@ -5047,6 +5050,19 @@ namespace ProyectoClubCreativo.Controllers
                 .OrderByDescending(m => m.FechaRechazo)
                 .FirstOrDefault()?.Motivo;
 
+            bool nombreEnUso = await _context.Emprendimientos
+                .AnyAsync(e =>
+                    e.NombreComercial == modelo.NombreComercial.Trim() &&
+                    (emprendimiento == null ||
+                     e.IdEmprendimiento != emprendimiento.IdEmprendimiento));
+
+            if (nombreEnUso)
+            {
+                ModelState.AddModelError(
+                    nameof(modelo.NombreComercial),
+                    "Ya existe un emprendimiento con ese nombre comercial.");
+            }
+
             if (!modelo.ConfirmaInformacion)
             {
                 ModelState.AddModelError(
@@ -5153,9 +5169,14 @@ namespace ProyectoClubCreativo.Controllers
 
                 return RedirectToAction(nameof(Panel));
             }
-            catch
+            catch (Exception ex)
             {
                 await transaccion.RollbackAsync();
+
+                _logger.LogError(
+                    ex,
+                    "Error al enviar la solicitud de emprendimiento del usuario {IdUsuario}.",
+                    usuario.IdUsuario);
 
                 ModelState.AddModelError(
                     string.Empty,

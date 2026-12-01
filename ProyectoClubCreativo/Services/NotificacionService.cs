@@ -332,6 +332,7 @@ namespace ProyectoClubCreativo.Services
 
             return NormalizarFiltro(filtro) switch
             {
+                "todas" => consulta,
                 "no-leidas" => consulta.Where(n => !n.Leida),
                 "leidas" => consulta.Where(n => n.Leida),
                 "compras" => consulta.Where(n => n.Tipo == "Compra"),
