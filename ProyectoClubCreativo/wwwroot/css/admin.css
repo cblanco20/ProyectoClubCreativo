@@ -727,6 +727,29 @@ transform:translateX(3px);
     border-radius: 10px;
     font-size: 14px;
 }
+/* Casillas (checkbox) alineadas con su texto */
+.formulario-admin .grupo-casilla {
+    display: flex;
+    align-items: flex-end;
+}
+
+.formulario-admin .etiqueta-casilla {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    margin-bottom: 0;
+    cursor: pointer;
+}
+
+.formulario-admin input[type="checkbox"],
+.formulario-admin input[type="radio"] {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    flex: 0 0 auto;
+    accent-color: var(--color-naranja);
+}
 
 .formulario-admin .fila-formulario {
     display: grid;

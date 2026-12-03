@@ -59,7 +59,7 @@
                         </td>
                         <td>
                             <div class="grupo-acciones-admin">
-                                <a asp-action="EditarCategoria"
+                                <a asp-action="EditarCategoria" data-tooltip="Editar" aria-label="Editar"
                                    asp-route-id="@categoria.Id"
                                    asp-route-tipo="@categoria.Tipo"
                                    class="boton-admin boton-admin-secundario">
@@ -69,7 +69,7 @@
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@categoria.Id" />
                                     <input type="hidden" name="tipo" value="@categoria.Tipo" />
-                                    <button type="submit" class="boton-admin boton-admin-peligro"><i class="bi bi-trash-fill"></i></button>
+                                    <button type="submit" class="boton-admin boton-admin-peligro" data-tooltip="Eliminar" aria-label="Eliminar"><i class="bi bi-trash-fill"></i></button>
                                 </form>
                             </div>
                         </td>

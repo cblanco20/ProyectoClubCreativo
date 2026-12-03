@@ -39,7 +39,32 @@ namespace ProyectoClubCreativo.Controllers
             _logger = logger;
             _environment = environment;
         }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> IrAMisComprasDesdeAviso(long idNotificacion)
+        {
+            int? idUsuario = HttpContext.Session.GetInt32("IdUsuario");
 
+            if (idUsuario is null)
+            {
+                return RedirectToAction("IniciarSesion", "Cuenta");
+            }
+
+            // Solo se toca una notificación que pertenezca al usuario.
+            Notificacione? notificacion = await _context.Notificaciones
+                .FirstOrDefaultAsync(n =>
+                    n.IdNotificacion == idNotificacion &&
+                    n.IdUsuario == idUsuario.Value);
+
+            if (notificacion is not null && !notificacion.Leida)
+            {
+                notificacion.Leida = true;
+                notificacion.FechaLectura = DateTime.Now;
+                await _context.SaveChangesAsync();
+            }
+
+            return RedirectToAction("MisCompras");
+        }
         [HttpGet]
         public async Task<IActionResult> Panel()
         {
@@ -66,6 +91,33 @@ namespace ProyectoClubCreativo.Controllers
 
             DateTime ahora = DateTime.Now;
             int id = idUsuario.Value;
+            ViewBag.AvisosPagoSinpe = await _context.Notificaciones
+    .AsNoTracking()
+    .Where(n =>
+        n.IdUsuario == id &&
+        !n.Leida &&
+        n.Tipo == "Compra" &&
+        n.NumeroOrden != null &&
+        (n.Titulo == "Pago confirmado" ||
+         n.Titulo == "Pedido cancelado"))
+    .Join(
+        _context.Ventas.Where(v =>
+            v.IdUsuario == id &&
+            v.MetodoPago == "SINPE Móvil" &&
+            (v.EstadoPago == "Aprobado" ||
+             v.EstadoPago == "Rechazado")),
+        n => n.NumeroOrden,
+        v => v.NumeroOrden,
+        (n, v) => new AvisoPagoSinpeViewModel
+        {
+            IdNotificacion = n.IdNotificacion,
+            NumeroOrden = v.NumeroOrden,
+            EstadoPago = v.EstadoPago,
+            TipoEntrega = v.TipoEntrega
+        })
+    .OrderByDescending(a => a.IdNotificacion)
+    .Take(3)
+    .ToListAsync();
             // Consultar el estado de la solicitud de emprendimiento.
             var solicitudEmprendimiento = await _context.Emprendimientos
                 .AsNoTracking()
@@ -695,6 +747,9 @@ namespace ProyectoClubCreativo.Controllers
             {
                 NumeroOrden = venta.NumeroOrden,
                 Fecha = venta.FechaVenta,
+                MetodoPago = venta.MetodoPago,
+                EstadoPago = venta.EstadoPago,
+                TipoEntrega = venta.TipoEntrega,
                 Estado = venta.Estado,
 
                 MetodoEntrega = venta.TipoEntrega == "Domicilio"

@@ -104,7 +104,7 @@
 
             </a>
 
-            <button id="cerrarMenuEmprendedor"
+            <button id="cerrarMenuEmprendedor" data-tooltip="Cerrar menú"
                     type="button"
                     class="cerrar-menu-emprendedor"
                     aria-label="Cerrar menú">
@@ -307,7 +307,7 @@
 
         <header class="encabezado-emprendedor">
 
-            <button id="abrirMenuEmprendedor"
+            <button id="abrirMenuEmprendedor" data-tooltip="Abrir menú"
                     type="button"
                     class="boton-menu-emprendedor"
                     aria-label="Abrir menú"
@@ -383,7 +383,7 @@
                 <a asp-controller="Emprendedor"
                    asp-action="Ventas"
                    class="accion-icono-emprendedor"
-                   aria-label="Ventas">
+                   aria-label="Ventas" data-tooltip="Ventas">
 
                     <i class="bi bi-bag-check"></i>
 
@@ -393,7 +393,7 @@
                    asp-action="Notificaciones"
                    class="accion-icono-emprendedor"
                    aria-label="Notificaciones"
-                   title="Notificaciones">
+                   data-tooltip="Notificaciones">
 
                     <i class="bi bi-bell-fill"></i>
 
@@ -469,10 +469,8 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
 
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-
-    <script src="~/js/emprendedor.js"
-            asp-append-version="true">
-    </script>
+    <script src="~/js/tooltips.js" asp-append-version="true"></script>
+    <script src="~/js/emprendedor.js" asp-append-version="true"></script>
 
     @await RenderSectionAsync(
         "Scripts",

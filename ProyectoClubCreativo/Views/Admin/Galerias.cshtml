@@ -28,7 +28,7 @@
                     <form asp-action="EliminarGaleria" method="post" onsubmit="return confirm('¿Eliminar esta galería de forma permanente?');">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="id" value="@galeria.Id" />
-                        <button type="submit" class="boton-admin boton-admin-peligro">
+                        <button type="submit" class="boton-admin boton-admin-peligro" data-tooltip="Eliminar galería" aria-label="Eliminar galería">
                             <i class="bi bi-trash-fill"></i>
                         </button>
                     </form>

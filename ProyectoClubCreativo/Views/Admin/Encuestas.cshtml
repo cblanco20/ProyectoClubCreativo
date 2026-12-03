@@ -60,12 +60,12 @@
                         <td><span class="etiqueta-estado-admin @clase">@encuesta.Estado</span></td>
                         <td>
                             <div class="grupo-acciones-admin">
-                                <a asp-action="ResultadosEncuesta" asp-route-id="@encuesta.Id" class="boton-admin boton-admin-secundario">
+                                <a asp-action="ResultadosEncuesta" asp-route-id="@encuesta.Id" class="boton-admin boton-admin-secundario" data-tooltip="Ver respuestas" aria-label="Ver respuestas">
                                     <i class="bi bi-bar-chart-fill"></i>
                                 </a>
                                 @if (encuesta.TotalRespuestas == 0)
                                 {
-                                    <a asp-action="EditarEncuesta" asp-route-id="@encuesta.Id" class="boton-admin boton-admin-secundario">
+                                    <a asp-action="EditarEncuesta" asp-route-id="@encuesta.Id" class="boton-admin boton-admin-secundario" data-tooltip="Editar encuesta" aria-label="Editar encuesta">
                                         <i class="bi bi-pencil-fill"></i>
                                     </a>
                                 }
@@ -74,7 +74,7 @@
                                     <form asp-action="PublicarEncuesta" method="post">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@encuesta.Id" />
-                                        <button type="submit" class="boton-admin boton-admin-exito"><i class="bi bi-broadcast"></i></button>
+                                        <button type="submit" class="boton-admin boton-admin-exito" data-tooltip="Publicar encuesta" aria-label="Publicar encuesta"><i class="bi bi-broadcast"></i></button>
                                     </form>
                                 }
                                 @if (encuesta.Estado == "Publicada")
@@ -82,7 +82,7 @@
                                     <form asp-action="CerrarEncuesta" method="post" onsubmit="return confirm('¿Cerrar la encuesta &quot;@encuesta.Titulo&quot;? Ya no aceptará respuestas nuevas.');">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@encuesta.Id" />
-                                        <button type="submit" class="boton-admin boton-admin-peligro"><i class="bi bi-lock-fill"></i></button>
+                                        <button type="submit" class="boton-admin boton-admin-peligro" data-tooltip="Cerrar encuesta" aria-label="Cerrar encuesta"><i class="bi bi-lock-fill"></i></button>
                                     </form>
                                 }
                                 @if (encuesta.TotalRespuestas == 0)
@@ -90,7 +90,7 @@
                                     <form asp-action="EliminarEncuesta" method="post" onsubmit="return confirm('¿Eliminar la encuesta &quot;@encuesta.Titulo&quot;? Esta acción no se puede deshacer.');">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@encuesta.Id" />
-                                        <button type="submit" class="boton-admin boton-admin-peligro"><i class="bi bi-trash-fill"></i></button>
+                                        <button type="submit" class="boton-admin boton-admin-peligro" data-tooltip="Eliminar encuesta" aria-label="Eliminar encuesta"><i class="bi bi-trash-fill"></i></button>
                                     </form>
                                 }
                             </div>

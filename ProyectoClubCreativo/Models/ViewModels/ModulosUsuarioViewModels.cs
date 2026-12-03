@@ -13,6 +13,9 @@ namespace ProyectoClubCreativo.Models.ViewModels
 
     public class DetalleCompraUsuarioViewModel
     {
+        public string MetodoPago { get; set; } = string.Empty;
+        public string EstadoPago { get; set; } = string.Empty;
+        public string TipoEntrega { get; set; } = string.Empty;
         public string NumeroOrden { get; set; } = string.Empty;
         public DateTime Fecha { get; set; }
         public string Estado { get; set; } = string.Empty;

@@ -2590,3 +2590,47 @@
     border-radius: 50%;
     display: block;
 }
+/* Aviso de estado del pago SINPE */
+.aviso-pago-sinpe {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 22px;
+    padding: 16px 20px;
+    border-radius: 16px;
+    border: 1px solid transparent;
+}
+
+    .aviso-pago-sinpe > i {
+        font-size: 24px;
+        line-height: 1.2;
+    }
+
+    .aviso-pago-sinpe strong {
+        display: block;
+        margin-bottom: 2px;
+        font-size: 16px;
+    }
+
+    .aviso-pago-sinpe p {
+        margin: 0;
+        line-height: 1.5;
+    }
+
+.aviso-pago-pendiente {
+    color: #854d0e;
+    background-color: #fef9c3;
+    border-color: #fde68a;
+}
+
+.aviso-pago-aprobado {
+    color: #166534;
+    background-color: #dcfce7;
+    border-color: #bbf7d0;
+}
+
+.aviso-pago-rechazado {
+    color: #991b1b;
+    background-color: #fee2e2;
+    border-color: #fecaca;
+}

@@ -53,7 +53,7 @@
                                     <form asp-action="EliminarRecompensa" method="post" onsubmit="return confirm('¿Eliminar la recompensa &quot;@r.Nombre&quot;? Esta acción no se puede deshacer.');">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@r.Id" />
-                                        <button type="submit" class="boton-admin boton-admin-peligro"><i class="bi bi-trash3-fill"></i></button>
+                                        <button type="submit" class="boton-admin boton-admin-peligro" data-tooltip="Eliminar recompensa" aria-label="Eliminar recompensa"><i class="bi bi-trash3-fill"></i></button>
                                     </form>
                                 </div>
                             </td>

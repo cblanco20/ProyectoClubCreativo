@@ -20,7 +20,52 @@
         @TempData["MensajeCompra"]
     </div>
 }
+@{
+    string? claseAviso = null;
+    string iconoAviso = "";
+    string tituloAviso = "";
+    string textoAviso = "";
 
+    if (Model.MetodoPago == "SINPE Móvil")
+    {
+        if (Model.EstadoPago == "Rechazado")
+        {
+            claseAviso = "aviso-pago-rechazado";
+            iconoAviso = "bi-x-circle-fill";
+            tituloAviso = "Pago SINPE rechazado";
+            textoAviso = "El pago SINPE fue rechazado. Si necesitas ayuda, comunícate con la administración del club.";
+        }
+        else if (Model.EstadoPago == "Aprobado" && Model.Estado != "Cancelada")
+        {
+            claseAviso = "aviso-pago-aprobado";
+            iconoAviso = "bi-check-circle-fill";
+            tituloAviso = "SINPE aprobado";
+            textoAviso = Model.Estado == "Entregada"
+                ? "¡SINPE aprobado! Tu compra ya fue entregada."
+                : Model.TipoEntrega == "Domicilio"
+                    ? "¡SINPE aprobado! Tu compra ha sido confirmada y ya está de camino a tu casa."
+                    : "¡SINPE aprobado! Tu compra está lista para ser retirada en la feria.";
+        }
+        else if (Model.EstadoPago == "Pendiente" && Model.Estado != "Cancelada")
+        {
+            claseAviso = "aviso-pago-pendiente";
+            iconoAviso = "bi-hourglass-split";
+            tituloAviso = "Pedido registrado, pendiente de aprobación";
+            textoAviso = "Tu compra fue registrada y estamos verificando tu pago SINPE Móvil. Cuando sea aprobado verás aquí el aviso.";
+        }
+    }
+}
+
+@if (claseAviso is not null)
+{
+    <div class="aviso-pago-sinpe @claseAviso" role="status">
+        <i class="bi @iconoAviso"></i>
+        <div>
+            <strong>@tituloAviso</strong>
+            <p>@textoAviso</p>
+        </div>
+    </div>
+}
 <div class="encabezado-pagina-usuario">
     <div>
         <span class="etiqueta-pagina-usuario">
@@ -240,7 +285,7 @@
          aria-labelledby="tituloModalResena">
 
         <button type="button"
-                id="cerrarModalResena"
+                id="cerrarModalResena" data-tooltip="Cerrar"
                 class="cerrar-modal-resena"
                 aria-label="Cerrar">
             <i class="bi bi-x-lg"></i>

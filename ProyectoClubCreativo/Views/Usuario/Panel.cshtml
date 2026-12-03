@@ -13,7 +13,38 @@
     string? motivoSolicitud =
         ViewBag.MotivoSolicitudEmprendimiento as string;
 }
+@if (ViewBag.AvisosPagoSinpe is List<ProyectoClubCreativo.Models.ViewModels.AvisoPagoSinpeViewModel> avisosPago)
+{
+    foreach (var aviso in avisosPago)
+    {
+        bool rechazado = aviso.EstadoPago == "Rechazado";
 
+        string textoAviso = rechazado
+            ? "El pago SINPE de tu pedido " + aviso.NumeroOrden + " fue rechazado."
+            : aviso.TipoEntrega == "Domicilio"
+                ? "¡SINPE aprobado! Tu compra ha sido confirmada y ya está de camino a tu casa."
+                : "¡SINPE aprobado! Tu compra está lista para ser retirada en la feria.";
+
+        <div class="aviso-pago-sinpe @(rechazado ? "aviso-pago-rechazado" : "aviso-pago-aprobado")" role="status">
+            <i class="bi @(rechazado ? "bi-x-circle-fill" : "bi-check-circle-fill")"></i>
+            <div>
+                <strong>@(rechazado ? "Pago SINPE rechazado" : "SINPE aprobado")</strong>
+                <p>@textoAviso</p>
+
+                <form asp-controller="Usuario"
+                      asp-action="IrAMisComprasDesdeAviso"
+                      method="post"
+                      style="margin-top:10px;">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="idNotificacion" value="@aviso.IdNotificacion" />
+                    <button type="submit" class="boton-secundario-usuario">
+                        Ver mis compras
+                    </button>
+                </form>
+            </div>
+        </div>
+    }
+}
 @if (TempData["MensajePanel"] is not null)
 {
     <div class="mensaje-exito-perfil">

@@ -3816,16 +3816,18 @@ namespace ProyectoClubCreativo.Controllers
                 }
 
 
-                await _notificaciones.AgregarAsync(new Notificacione
+                string mensajeAprobacion = venta.TipoEntrega == "Domicilio"
+     ? "¡SINPE aprobado! Tu compra ha sido confirmada y ya está de camino a tu casa."
+     : "¡SINPE aprobado! Tu compra está lista para ser retirada en la feria.";
+
+                // Se guarda directamente (como en CancelarVenta): es un estado
+                // de la compra y no debe depender de las preferencias.
+                _context.Notificaciones.Add(new Notificacione
                 {
                     IdUsuario = venta.IdUsuario,
                     NumeroOrden = venta.NumeroOrden,
                     Titulo = "Pago confirmado",
-                    Mensaje =
-                        $"¡Tu pago SINPE Móvil del pedido {venta.NumeroOrden} " +
-                        "fue aprobado correctamente! " +
-                        "Los puntos correspondientes a tu compra ya fueron acreditados. " +
-                        "Tu pedido continuará con el proceso de preparación.",
+                    Mensaje = mensajeAprobacion + " Pedido " + venta.NumeroOrden + ".",
                     Tipo = "Compra",
                     FechaEnvio = DateTime.Now,
                     Leida = false,

@@ -502,3 +502,27 @@ textarea.control-formulario {
         font-size: 36px;
     }
 }
+/* AVISO DE PERMISOS: una sola columna, tarjeta centrada */
+.contenedor-acceso-centrado {
+    grid-template-columns: 1fr;
+}
+
+    .contenedor-acceso-centrado .panel-formulario-acceso {
+        padding: 125px 20px 65px;
+    }
+
+    .contenedor-acceso-centrado .tarjeta-formulario-acceso {
+        width: min(560px, 100%);
+        margin-inline: auto;
+    }
+
+    .contenedor-acceso-centrado .titulo-formulario-acceso,
+    .contenedor-acceso-centrado .descripcion-formulario-acceso {
+        overflow-wrap: anywhere;
+    }
+
+@media (max-width: 650px) {
+    .contenedor-acceso-centrado .panel-formulario-acceso {
+        padding: 110px 15px 40px;
+    }
+}

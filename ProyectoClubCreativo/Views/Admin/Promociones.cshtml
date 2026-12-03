@@ -61,10 +61,10 @@
                         <td><span class="etiqueta-estado-admin @clase">@promocion.Estado</span></td>
                         <td>
                             <div class="grupo-acciones-admin">
-                                <a asp-action="DetallePromocion" asp-route-id="@promocion.Id" class="boton-admin boton-admin-secundario">
+                                <a asp-action="DetallePromocion" asp-route-id="@promocion.Id" class="boton-admin boton-admin-secundario" data-tooltip="Ver detalle" aria-label="Ver detalle">
                                     <i class="bi bi-eye-fill"></i>
                                 </a>
-                                <a asp-action="EditarPromocion" asp-route-id="@promocion.Id" class="boton-admin boton-admin-secundario">
+                                <a asp-action="EditarPromocion" asp-route-id="@promocion.Id" class="boton-admin boton-admin-secundario" data-tooltip="Editar promoción" aria-label="Editar promoción">
                                     <i class="bi bi-pencil-fill"></i>
                                 </a>
                                 @if (promocion.Estado != "Desactivada")
@@ -72,13 +72,13 @@
                                     <form asp-action="DesactivarPromocion" method="post" onsubmit="return confirm('¿Desactivar la promoción &quot;@promocion.Nombre&quot;? Dejará de estar disponible para los usuarios.');">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@promocion.Id" />
-                                        <button type="submit" class="boton-admin boton-admin-peligro"><i class="bi bi-slash-circle"></i></button>
+                                        <button type="submit" class="boton-admin boton-admin-peligro" data-tooltip="Desactivar promoción" aria-label="Desactivar promoción"><i class="bi bi-slash-circle"></i></button>
                                     </form>
                                 }
                                 <form asp-action="EliminarPromocion" method="post" onsubmit="return confirm('¿Eliminar la promoción &quot;@promocion.Nombre&quot;? Esta acción no se puede deshacer.');">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@promocion.Id" />
-                                    <button type="submit" class="boton-admin boton-admin-peligro"><i class="bi bi-trash3-fill"></i></button>
+                                    <button type="submit" class="boton-admin boton-admin-peligro" data-tooltip="Eliminar promoción" aria-label="Eliminar promoción"><i class="bi bi-trash3-fill"></i></button>
                                 </form>
                             </div>
                         </td>

@@ -297,7 +297,7 @@
 
                                     <button type="submit"
                                             class="boton-accion-producto"
-                                            title="Publicar en Hecho en CR"
+                                            data-tooltip="Publicar en Hecho en CR"
                                             aria-label="Publicar @producto.Nombre en Hecho en CR">
 
                                         <i class="bi bi-patch-check"></i>
@@ -319,7 +319,7 @@
 
                                     <button type="submit"
                                             class="boton-accion-producto"
-                                            title="Quitar de Hecho en CR"
+                                            data-tooltip="Quitar de Hecho en CR"
                                             aria-label="Quitar @producto.Nombre de Hecho en CR">
 
                                         <i class="bi bi-patch-minus"></i>
@@ -334,7 +334,7 @@
                                asp-route-id="@producto.IdProducto"
                                class="boton-accion-producto editar"
                                aria-label="Editar @producto.Nombre"
-                               title="Editar producto">
+                               data-tooltip="Editar producto">
 
                                 <i class="bi bi-pencil-square"></i>
 
@@ -353,7 +353,7 @@
                                     <button type="submit"
                                             class="boton-accion-producto pausar"
                                             aria-label="Pausar @producto.Nombre"
-                                            title="Pausar producto">
+                                            data-tooltip="Pausar producto">
 
                                         <i class="bi bi-pause-circle"></i>
 
@@ -374,7 +374,7 @@
                                     <button type="submit"
                                             class="boton-accion-producto reactivar"
                                             aria-label="Reactivar @producto.Nombre"
-                                            title="Reactivar producto">
+                                            data-tooltip="Reactivar producto">
 
                                         <i class="bi bi-play-circle"></i>
 
@@ -388,7 +388,7 @@
                                     data-id="@producto.IdProducto"
                                     data-producto="@producto.Nombre"
                                     aria-label="Eliminar @producto.Nombre"
-                                    title="Eliminar producto">
+                                    data-tooltip="Eliminar producto" ">
                                 <i class="bi bi-trash"></i>
                             </button>
                         </div>
@@ -427,7 +427,7 @@
 
             <button type="button"
                     disabled
-                    aria-label="Página anterior">
+                    aria-label="Página anterior" data-tooltip="Página anterior" ">
 
                 <i class="bi bi-chevron-left"></i>
 
@@ -443,7 +443,7 @@
             </button>
 
             <button type="button"
-                    aria-label="Página siguiente">
+                    aria-label="Página siguiente" data-tooltip="Página siguiente" ">
 
                 <i class="bi bi-chevron-right"></i>
 
@@ -471,7 +471,7 @@
          aria-labelledby="tituloModalEliminarProducto">
 
         <button type="button"
-                id="cerrarModalEliminarProducto"
+                id="cerrarModalEliminarProducto" data-tooltip="Cerrar" "
                 class="cerrar-modal-eliminar-producto"
                 aria-label="Cerrar">
 

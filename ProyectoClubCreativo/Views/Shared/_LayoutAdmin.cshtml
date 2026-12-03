@@ -50,7 +50,7 @@
                 <span><strong>Club</strong> Creativo <small>Admin</small></span>
             </a>
 
-            <button id="cerrarMenuAdmin" type="button" class="cerrar-menu-admin" aria-label="Cerrar menú">
+            <button id="cerrarMenuAdmin" type="button" class="cerrar-menu-admin" data-tooltip="Cerrar menú" aria-label="Cerrar menú">
                 <i class="bi bi-x-lg"></i>
             </button>
         </div>
@@ -148,7 +148,7 @@
     <div class="estructura-admin">
 
         <header class="encabezado-admin">
-            <button id="abrirMenuAdmin" type="button" class="boton-menu-admin" aria-label="Abrir menú">
+            <button id="abrirMenuAdmin" type="button" class="boton-menu-admin" data-tooltip="Abrir menú" aria-label="Abrir menú">
                 <i class="bi bi-list"></i>
             </button>
 
@@ -159,7 +159,7 @@
                    asp-action="Notificaciones"
                    asp-route-pestana="Recibidas"
                    class="accion-icono-admin"
-                   title="Notificaciones recibidas"
+                   data-tooltip="Notificaciones"
                    aria-label="Notificaciones recibidas"
                    style="text-decoration:none; color:inherit;">
 
@@ -197,7 +197,8 @@
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/admin.js" asp-append-version="true"></script>
+        <script src="~/js/admin.js" asp-append-version="true"></script>
+    <script src="~/js/tooltips.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -71,8 +71,8 @@
                                 <option value="Texto" selected="@(pregunta.Tipo == "Texto")">Texto libre</option>
                             </select>
                         </div>
-                        <div class="grupo-formulario">
-                            <label>
+                        <div class="grupo-formulario grupo-casilla">
+                            <label class="etiqueta-casilla">
                                 <input type="checkbox" name="Preguntas[@i].Obligatoria" value="true" checked="@pregunta.Obligatoria" />
                                 Obligatoria
                             </label>
@@ -126,8 +126,8 @@
                     <option value="Texto">Texto libre</option>
                 </select>
             </div>
-            <div class="grupo-formulario">
-                <label>
+            <div class="grupo-formulario grupo-casilla">
+                <label class="etiqueta-casilla">
                     <input type="checkbox" name="Preguntas[__].Obligatoria" value="true" checked />
                     Obligatoria
                 </label>

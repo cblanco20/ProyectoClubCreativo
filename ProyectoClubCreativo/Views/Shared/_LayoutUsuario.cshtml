@@ -104,7 +104,7 @@
                 </span>
             </a>
 
-            <button id="cerrarMenuUsuario"
+            <button id="cerrarMenuUsuario" data-tooltip="Cerrar menú"
                     type="button"
                     class="cerrar-menu-usuario"
                     aria-label="Cerrar menú">
@@ -289,7 +289,7 @@
 
         <header class="encabezado-usuario">
 
-            <button id="abrirMenuUsuario"
+            <button id="abrirMenuUsuario" data-tooltip="Abrir menú"
                     type="button"
                     class="boton-menu-usuario"
                     aria-label="Abrir menú">
@@ -348,14 +348,14 @@
                 <a asp-controller="Usuario"
                    asp-action="Carrito"
                    class="accion-icono-usuario"
-                   aria-label="Carrito">
+                   aria-label="Carrito" data-tooltip="Carrito">
                     <i class="bi bi-cart3"></i>
                 </a>
 
                 <a asp-controller="Usuario"
                    asp-action="Notificaciones"
                    class="accion-icono-usuario"
-                   aria-label="Notificaciones">
+                   aria-label="Notificaciones" data-tooltip="Notificaciones">
 
                     <i class="bi bi-bell"></i>
                     @if (notificacionesSinLeer > 0)
@@ -432,14 +432,9 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
 
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-
-    <script src="~/js/usuario.js"
-            asp-append-version="true">
-    </script>
-
-    <script src="~/js/acceso.js"
-            asp-append-version="true">
-    </script>
+    <script src="~/js/tooltips.js" asp-append-version="true"></script>
+    <script src="~/js/usuario.js" asp-append-version="true"></script>
+    <script src="~/js/acceso.js" asp-append-version="true"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
 
