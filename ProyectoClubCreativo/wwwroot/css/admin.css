@@ -730,13 +730,14 @@ transform:translateX(3px);
 /* Casillas (checkbox) alineadas con su texto */
 .formulario-admin .grupo-casilla {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
 }
 
 .formulario-admin .etiqueta-casilla {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 10px;
+    width: max-content;
     min-height: 44px;
     margin-bottom: 0;
     cursor: pointer;
