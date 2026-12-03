@@ -223,6 +223,7 @@ namespace ProyectoClubCreativo.Models.ViewModels.Admin
         public string Fecha { get; set; } = "";
         public string Estado { get; set; } = "Visible";
         public int Reportes { get; set; }
+        public string? MotivoEliminacion { get; set; }
     }
 
     public class ListadoComentariosAdminViewModel

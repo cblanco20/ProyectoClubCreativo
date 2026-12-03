@@ -9,6 +9,18 @@
 </a>
 
 <article class="bloque-admin" style="max-width:640px;">
+    @if (TempData["ErrorComentario"] is string errorComentario)
+    {
+        <div class="item-alerta-admin nivel-advertencia"
+             style="margin-bottom:18px;">
+
+            <i class="bi bi-exclamation-triangle-fill"></i>
+
+            <div>
+                <p>@errorComentario</p>
+            </div>
+        </div>
+    }
     <div class="encabezado-bloque-admin">
         <h2><i class="bi bi-chat-square-text-fill"></i> Comentario de @Model.Autor</h2>
         <span class="etiqueta-estado-admin estado-@Model.Estado.ToLower()">@Model.Estado</span>
@@ -30,12 +42,99 @@
     <div class="caja-contenido-admin">
         @Model.Contenido
     </div>
+    @if (Model.Estado == "Eliminado")
+    {
+        <div class="item-alerta-admin nivel-advertencia"
+             style="margin-top:18px; margin-bottom:18px;">
 
-    <form asp-action="EliminarComentario" method="post" onsubmit="return confirm('¿Eliminar este comentario por contenido inapropiado?');">
-        @Html.AntiForgeryToken()
-        <input type="hidden" name="id" value="@Model.Id" />
-        <button type="submit" class="boton-admin boton-admin-peligro">
-            <i class="bi bi-trash-fill"></i> Eliminar comentario inapropiado
+            <i class="bi bi-info-circle-fill"></i>
+
+            <div>
+                <strong>Motivo de eliminación</strong>
+
+                @if (!string.IsNullOrWhiteSpace(Model.MotivoEliminacion))
+                {
+                    <p style="margin-top:8px; white-space:pre-wrap; overflow-wrap:anywhere;">@Model.MotivoEliminacion</p>
+                }
+                else
+                {
+                    <p style="margin-top:8px;">
+                        No se registró un motivo de eliminación.
+                    </p>
+                }
+            </div>
+        </div>
+    }
+    @if (Model.Estado != "Eliminado")
+    {
+        <button type="button"
+                class="boton-admin boton-admin-peligro"
+                onclick="document.getElementById('modalEliminarComentario').showModal()">
+            <i class="bi bi-trash-fill"></i>
+            Eliminar comentario y explicar motivo
         </button>
-    </form>
+
+        <dialog id="modalEliminarComentario"
+                style="position:fixed;
+            inset:0;
+            margin:auto;
+            border:none;
+            border-radius:16px;
+            padding:24px;
+            width:500px;
+            max-width:90%;
+            max-height:90vh;
+            overflow-y:auto;
+            box-shadow:0 10px 40px rgba(0,0,0,.2);">
+
+            <h2 style="margin-bottom:15px;">
+                Eliminar comentario
+            </h2>
+
+            <p>
+                ¿Está seguro de que desea eliminar este comentario?
+            </p>
+
+            <form asp-action="EliminarComentario" method="post">
+
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" name="id" value="@Model.Id" />
+
+                <div style="margin:18px 0;">
+                    <label for="motivo" style="font-weight:600;">
+                        Motivo de eliminación *
+                    </label>
+
+                    <textarea id="motivo"
+                              name="motivo"
+                              class="form-control"
+                              rows="4"
+                              maxlength="500"
+                              required
+                              placeholder="Escriba el motivo de eliminación..."
+                              style="width:100%; margin-top:8px; resize:vertical;"></textarea>
+
+                    <small style="color:#777;">
+                        El motivo será enviado al usuario mediante una notificación.
+                    </small>
+                </div>
+
+                <div style="display:flex; justify-content:flex-end; gap:10px;">
+
+                    <button type="button"
+                            class="boton-admin boton-admin-secundario"
+                            onclick="document.getElementById('modalEliminarComentario').close()">
+                        Cancelar
+                    </button>
+
+                    <button type="submit"
+                            class="boton-admin boton-admin-peligro">
+                        Confirmar eliminación
+                    </button>
+
+                </div>
+            </form>
+        </dialog>
+    }
 </article>

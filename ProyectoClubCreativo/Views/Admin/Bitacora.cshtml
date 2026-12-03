@@ -24,7 +24,7 @@
             <option value="Todas">Todas</option>
             @foreach (string accion in (ViewBag.AccionesBitacora as List<string>) ?? new List<string>())
             {
-                <option value="@accion">@accion</option>
+                <option value="@accion">@(accion == "Eliminar" ? "EliminarComentario" : accion)</option>
             }
         </select>
     </div>

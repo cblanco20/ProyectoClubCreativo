@@ -6998,6 +6998,35 @@ namespace ProyectoClubCreativo.Controllers
                 return RedirectToAction(nameof(Comentarios));
             }
 
+            string? motivoEliminacion = null;
+
+            if (comentario.Estado == "Eliminado")
+            {
+                string idRegistro = comentario.IdComentario.ToString();
+
+                const string prefijo = "Motivo de eliminación: ";
+
+                var descripcion = await _context.Auditoria
+                    .AsNoTracking()
+                    .Where(a =>
+                        a.Modulo == "Comentarios" &&
+                        a.Accion == "Eliminar" &&
+                        a.Entidad == "ComentariosResenas" &&
+                        a.IdRegistro == idRegistro &&
+                        a.Descripcion != null &&
+                        a.Descripcion.StartsWith(prefijo))
+                    .OrderByDescending(a => a.FechaHora)
+                    .ThenByDescending(a => a.IdAuditoria)
+                    .Select(a => a.Descripcion)
+                    .FirstOrDefaultAsync();
+
+                if (descripcion != null)
+                {
+                    motivoEliminacion = descripcion
+                        .Substring(prefijo.Length);
+                }
+            }
+
             var modelo = new ComentarioAdminViewModel
             {
                 Id = comentario.IdComentario,
@@ -7007,7 +7036,8 @@ namespace ProyectoClubCreativo.Controllers
                 ElementoRelacionado = comentario.ElementoRelacionado,
                 Fecha = comentario.FechaPublicacion.ToString("dd/MM/yyyy"),
                 Estado = comentario.Estado,
-                Reportes = comentario.CantidadReportes
+                Reportes = comentario.CantidadReportes,
+                MotivoEliminacion = motivoEliminacion
             };
 
             return View(modelo);
@@ -7017,7 +7047,8 @@ namespace ProyectoClubCreativo.Controllers
         // HU-67: Eliminar comentarios inapropiados y registrar la acción.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> EliminarComentario(long id)
+        public async Task<IActionResult> EliminarComentario(
+    long id, string? motivo)
         {
             int? idAdministrador = HttpContext.Session.GetInt32("IdUsuario");
 
@@ -7037,6 +7068,35 @@ namespace ProyectoClubCreativo.Controllers
 
             if (comentario.Estado == "Eliminado")
             {
+                TempData["ErrorComentario"] =
+                    "Este comentario ya se encuentra eliminado.";
+
+                return RedirectToAction(
+                    nameof(VerComentario), new { id });
+            }
+
+            motivo = motivo?.Trim();
+
+            if (string.IsNullOrWhiteSpace(motivo))
+            {
+                TempData["ErrorComentario"] =
+                    "Debe indicar el motivo de eliminación.";
+
+                return RedirectToAction(
+                    nameof(VerComentario), new { id });
+            }
+
+            if (motivo.Length > 500)
+            {
+                TempData["ErrorComentario"] =
+                    "El motivo no puede superar los 500 caracteres.";
+
+                return RedirectToAction(
+                    nameof(VerComentario), new { id });
+            }
+
+            if (comentario.Estado == "Eliminado")
+            {
                 TempData["MensajeAdmin"] = "Este comentario ya fue eliminado.";
                 return RedirectToAction(nameof(Comentarios));
             }
@@ -7050,7 +7110,7 @@ namespace ProyectoClubCreativo.Controllers
                 Accion = "Eliminar",
                 Entidad = "ComentariosResenas",
                 IdRegistro = comentario.IdComentario.ToString(),
-                Descripcion = $"El administrador eliminó el comentario con ID {comentario.IdComentario} por contenido inapropiado.",
+                Descripcion = $"Motivo de eliminación: {motivo}",
                 DireccionIp = HttpContext.Connection.RemoteIpAddress?.ToString(),
                 Nivel = "Informativo",
                 FechaHora = DateTime.Now
@@ -7058,10 +7118,24 @@ namespace ProyectoClubCreativo.Controllers
 
             _context.Auditoria.Add(auditoria);
 
+            // Notificar al usuario sobre la eliminación de su comentario.
+            _context.Notificaciones.Add(new Notificacione
+            {
+                IdUsuario = comentario.IdUsuario,
+                Titulo = "Comentario eliminado",
+                Mensaje = $"Un administrador ha eliminado uno de sus comentarios. " +
+                          $"Motivo de eliminación: {motivo}",
+                Tipo = "Sistema",
+                FechaEnvio = DateTime.Now,
+                Leida = false,
+                FechaLectura = null
+            });
+
             await _context.SaveChangesAsync();
 
             TempData["MensajeAdmin"] =
-                "El comentario fue eliminado correctamente y la acción quedó registrada.";
+    "El comentario fue eliminado correctamente, " +
+    "la acción quedó registrada y el usuario fue notificado.";
 
             return RedirectToAction(nameof(Comentarios));
         }
