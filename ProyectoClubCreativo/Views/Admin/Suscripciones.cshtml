@@ -230,7 +230,7 @@
 
                                         <button type="submit"
                                                 class="boton-admin boton-admin-primario"
-                                                onclick="return confirm('¿Ya verificaste que la transferencia SINPE fue recibida y coincide con el monto y la referencia?');">
+                                                data-confirmar-sinpe="aprobar">
 
                                             <i class="bi bi-check-circle-fill"></i>
                                             Aprobar pago
@@ -264,7 +264,7 @@
 
                                         <button type="submit"
                                                 class="boton-admin boton-admin-secundario"
-                                                onclick="return confirm('¿Confirmas el rechazo de esta solicitud SINPE?');">
+                                                data-confirmar-sinpe="rechazar">
 
                                             <i class="bi bi-x-circle"></i>
                                             Rechazar pago
@@ -308,3 +308,83 @@
     </div>
 
 </article>
+
+
+<div class="modal fade" id="modalConfirmarSinpe" tabindex="-1"
+     aria-labelledby="tituloConfirmarSinpe" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="tituloConfirmarSinpe"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body text-center">
+                <i id="iconoConfirmarSinpe" class="bi fs-1"></i>
+                <p id="mensajeConfirmarSinpe" class="mt-3 mb-0"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    Cancelar
+                </button>
+                <button type="button" class="btn" id="botonConfirmarSinpe"></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const elementoModal = document.getElementById("modalConfirmarSinpe");
+            const modal = new bootstrap.Modal(elementoModal);
+            const titulo = document.getElementById("tituloConfirmarSinpe");
+            const mensaje = document.getElementById("mensajeConfirmarSinpe");
+            const icono = document.getElementById("iconoConfirmarSinpe");
+            const confirmar = document.getElementById("botonConfirmarSinpe");
+            let formularioPendiente = null;
+            let formularioConfirmado = null;
+
+            document.querySelectorAll("[data-confirmar-sinpe]").forEach(function (boton) {
+                const formulario = boton.form;
+                formulario.addEventListener("submit", function (evento) {
+                    if (formularioConfirmado === formulario) {
+                        formularioConfirmado = null;
+                        return;
+                    }
+                    evento.preventDefault();
+                    if (!formulario.reportValidity()) return;
+
+                    const aprobar = boton.dataset.confirmarSinpe === "aprobar";
+                    formularioPendiente = formulario;
+                    titulo.textContent = aprobar ? "Confirmar aprobación" : "Confirmar rechazo";
+                    mensaje.textContent = aprobar
+                        ? "¿Confirmas que verificaste la transferencia SINPE y que el monto y la referencia son correctos?"
+                        : "¿Estás seguro de que deseas rechazar esta solicitud de pago SINPE?";
+                    icono.className = aprobar
+                        ? "bi bi-check-circle-fill fs-1 text-success"
+                        : "bi bi-exclamation-circle-fill fs-1 text-danger";
+                    confirmar.className = aprobar ? "btn btn-success" : "btn btn-danger";
+                    confirmar.textContent = aprobar ? "Aprobar pago" : "Rechazar pago";
+                    confirmar.disabled = false;
+                    modal.show();
+                });
+            });
+
+            confirmar.addEventListener("click", function () {
+                const formulario = formularioPendiente;
+                if (!formulario || !formulario.reportValidity()) return;
+                confirmar.disabled = true;
+                formularioPendiente = null;
+                formularioConfirmado = formulario;
+                modal.hide();
+                formulario.requestSubmit();
+                formularioConfirmado = null;
+            });
+
+            elementoModal.addEventListener("hidden.bs.modal", function () {
+                formularioPendiente = null;
+            });
+        });
+    </script>
+}
